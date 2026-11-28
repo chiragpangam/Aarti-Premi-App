@@ -1,5 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
+import 'data/aarti_data.dart';
+import 'models/aarti.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -74,153 +76,13 @@ class AartiApp extends StatelessWidget {
 // AARTI MODEL
 // ============================================================
 
-class Aarti {
-  final String id;
-  final String name;
-  final String category;
-  final String lyrics;
 
-  const Aarti({
-    required this.id,
-    required this.name,
-    required this.category,
-    required this.lyrics,
-  });
-}
 
 // ============================================================
 // CATEGORY MODEL
 // ============================================================
 
-class AartiCategory {
-  final String name;
-  final String emoji;
 
-  const AartiCategory({
-    required this.name,
-    required this.emoji,
-  });
-}
-
-// ============================================================
-// CATEGORIES
-// ============================================================
-
-const List<AartiCategory> categories = [
-  AartiCategory(
-    name: 'Ganpati',
-    emoji: '🐘',
-  ),
-  AartiCategory(
-    name: 'Vitthal',
-    emoji: '🪷',
-  ),
-  AartiCategory(
-    name: 'Krishna',
-    emoji: '🦚',
-  ),
-  AartiCategory(
-    name: 'Shiva',
-    emoji: '🔱',
-  ),
-  AartiCategory(
-    name: 'Devi',
-    emoji: '🌺',
-  ),
-  AartiCategory(
-    name: 'Hanuman',
-    emoji: '🙏',
-  ),
-  AartiCategory(
-    name: 'Dattatreya',
-    emoji: '🕉️',
-  ),
-];
-
-// ============================================================
-// AARTI DATA
-// ============================================================
-
-const List<Aarti> aartis = [
-  Aarti(
-    id: 'ganpati_aarti',
-    name: 'Ganpati Aarti',
-    category: 'Ganpati',
-    lyrics: '''
-Sukhkarta Dukhharta
-Varta Vighnachi
-
-Nurvi Purvi Prem Krupa
-Jayaachi
-
-Sarvangi Sundar
-Uti Shendurachi
-
-Kanthi Jhalke Maal
-Mukta Phalanchi
-
-Jai Dev Jai Dev
-Jai Mangal Murti
-
-Darshan Maatre Man
-Kaamna Purti
-''',
-  ),
-
-  Aarti(
-    id: 'sukhkarta_dukhharta',
-    name: 'Sukhkarta Dukhharta',
-    category: 'Ganpati',
-    lyrics: '''
-Sukhkarta Dukhharta
-Varta Vighnachi
-
-Nurvi Purvi Prem Krupa
-Jayaachi
-
-Sarvangi Sundar
-Uti Shendurachi
-
-Kanthi Jhalke Maal
-Mukta Phalanchi
-''',
-  ),
-
-  Aarti(
-    id: 'jai_dev_jai_dev',
-    name: 'Jai Dev Jai Dev',
-    category: 'Ganpati',
-    lyrics: '''
-Jai Dev Jai Dev
-Jai Mangal Murti
-
-Darshan Maatre Man
-Kaamna Purti
-
-Jai Dev Jai Dev
-Jai Mangal Murti
-''',
-  ),
-
-  Aarti(
-    id: 'durge_durgat_bhari',
-    name: 'Durge Durgat Bhari',
-    category: 'Devi',
-    lyrics: '''
-Durge Durgat Bhari
-Tujvin Sansari
-
-Anath Nathe Ambe
-Karuna Vistari
-
-Vari Vari Janma Maranate
-Vari
-
-Hari Padalo Ata
-Sankat Nivari
-''',
-  ),
-];
 
 // ============================================================
 // AARTI SEQUENCE MODEL
