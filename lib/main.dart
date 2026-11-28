@@ -1,4 +1,5 @@
-import 'dart:convert';f
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -34,7 +35,7 @@ Future<void> main() async {
 
   await Supabase.initialize(
     url: supabaseProjectUrl,
-    anonKey: supabasePublishableKey,
+    publishableKey: supabasePublishableKey,
   );
 
   runApp(const AartiApp());
@@ -1136,9 +1137,7 @@ class CategoryPage extends StatelessWidget {
           final aarti =
           categoryAartis[index];
 
-          final isFavorite =
-          favoriteAartis
-              .contains(aarti.id);
+
 
           return Card(
             margin:
@@ -1161,20 +1160,25 @@ class CategoryPage extends StatelessWidget {
               ),
               subtitle:
               Text(aarti.category),
-              trailing:
-              IconButton(
-                icon: Icon(
-                  isFavorite
-                      ? Icons.favorite
-                      : Icons
-                      .favorite_border,
-                  color: isFavorite
-                      ? Colors.red
-                      : null,
-                ),
-                onPressed: () {
-                  onFavoriteChanged(
-                    aarti.id,
+              trailing: StatefulBuilder(
+                builder: (context, setHeartState) {
+                  final isFav =
+                  favoriteAartis.contains(aarti.id);
+
+                  return IconButton(
+                    tooltip: isFav
+                        ? 'Remove from Favorites'
+                        : 'Add to Favorites',
+                    icon: Icon(
+                      isFav
+                          ? Icons.favorite
+                          : Icons.favorite_border,
+                      color: isFav ? Colors.red : null,
+                    ),
+                    onPressed: () async {
+                      await onFavoriteChanged(aarti.id);
+                      setHeartState(() {});
+                    },
                   );
                 },
               ),
@@ -1729,22 +1733,13 @@ class _CreateRoomPageState
   bool isCreating = false;
 
   String generateRoomCode() {
-    const characters =
-        'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const characters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    final random = Random.secure();
 
-    final seed =
-        DateTime.now()
-            .microsecondsSinceEpoch;
-
-    String code = '';
-
-    for (int i = 0; i < 5; i++) {
-      code += characters[
-      (seed + i * 17) %
-          characters.length];
-    }
-
-    return code;
+    return List.generate(
+      5,
+          (_) => characters[random.nextInt(characters.length)],
+    ).join();
   }
 
   Future<void> createRoom() async {
@@ -1753,27 +1748,27 @@ class _CreateRoomPageState
     });
 
     try {
-      final roomCode =
-      generateRoomCode();
-
       final hostId =
-      DateTime.now()
-          .millisecondsSinceEpoch
-          .toString();
+      DateTime.now().millisecondsSinceEpoch.toString();
 
-      // ======================================================
-      // CREATE ROOM
-      // ======================================================
+      String roomCode = '';
 
-      await supabase
-          .from('rooms')
-          .insert({
-        'room_code': roomCode,
-        'host_id': hostId,
-        'current_aarti_id':
-        'ganpati_aarti',
-        'is_active': true,
-      });
+      for (var attempt = 0; attempt < 5; attempt++) {
+        roomCode = generateRoomCode();
+
+        try {
+          await supabase.from('rooms').insert({
+            'room_code': roomCode,
+            'host_id': hostId,
+            'current_aarti_id': 'ganpati_aarti',
+            'is_active': true,
+          });
+          break;
+        } on PostgrestException catch (e) {
+          // 23505 = duplicate code, so try a new one.
+          if (e.code != '23505' || attempt == 4) rethrow;
+        }
+      }
 
       // ======================================================
       // SAVE LOCALLY
