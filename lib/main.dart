@@ -1,4 +1,4 @@
-import 'dart:convert';
+import 'dart:convert';f
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -990,20 +990,21 @@ class _HomePageState extends State<HomePage> {
                 subtitle: Text(
                   aartis[i].category,
                 ),
-                trailing: Icon(
-                  favoriteAartis
-                      .contains(
-                    aartis[i].id,
-                  )
-                      ? Icons.favorite
-                      : Icons
-                      .favorite_border,
-                  color: favoriteAartis
-                      .contains(
-                    aartis[i].id,
-                  )
-                      ? Colors.red
-                      : null,
+                trailing: IconButton(
+                  tooltip: favoriteAartis.contains(aartis[i].id)
+                      ? 'Remove from Favorites'
+                      : 'Add to Favorites',
+                  onPressed: () {
+                    toggleFavorite(aartis[i].id);
+                  },
+                  icon: Icon(
+                    favoriteAartis.contains(aartis[i].id)
+                        ? Icons.favorite
+                        : Icons.favorite_border,
+                    color: favoriteAartis.contains(aartis[i].id)
+                        ? Colors.red
+                        : Colors.grey,
+                  ),
                 ),
 
                 // ==================================================
@@ -2709,34 +2710,27 @@ class _HostRoomPageState
 // JOIN ROOM PAGE
 // ============================================================
 
-class JoinRoomPage
-    extends StatefulWidget {
+class JoinRoomPage extends StatefulWidget {
   const JoinRoomPage({
     super.key,
   });
 
   @override
-  State<JoinRoomPage> createState() =>
-      _JoinRoomPageState();
+  State<JoinRoomPage> createState() => _JoinRoomPageState();
 }
 
-class _JoinRoomPageState
-    extends State<JoinRoomPage> {
-  final roomController =
-  TextEditingController();
+class _JoinRoomPageState extends State<JoinRoomPage> {
+  final roomController = TextEditingController();
 
   bool isJoining = false;
 
   Future<void> joinRoom() async {
-    final roomCode =
-    roomController.text
+    final roomCode = roomController.text
         .trim()
         .toUpperCase();
 
     if (roomCode.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Enter a room code'),
         ),
@@ -2766,9 +2760,7 @@ class _JoinRoomPageState
       if (!mounted) return;
 
       if (room == null) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(
+        ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
               'Room not found or group has ended',
@@ -2779,31 +2771,32 @@ class _JoinRoomPageState
         return;
       }
 
-      final hostId =
-      room['host_id'] as String;
+      // ======================================================
+      // ROOM FOUND
+      // ======================================================
 
+      final hostId = room['host_id'] as String;
       final currentAartiId =
       room['current_aarti_id'] as String;
 
-      // Open the read-only Member Room.
+      // ======================================================
+      // OPEN MEMBER ROOM
+      // ======================================================
+
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
-          builder: (context) =>
-              MemberRoomPage(
-                roomCode: roomCode,
-                hostId: hostId,
-                currentAartiId:
-                currentAartiId,
-              ),
+          builder: (context) => MemberRoomPage(
+            roomCode: roomCode,
+            hostId: hostId,
+            currentAartiId: currentAartiId,
+          ),
         ),
       );
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             'Could not join room: $e',
@@ -2834,8 +2827,7 @@ class _JoinRoomPageState
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisAlignment:
-          MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(
               Icons.login,
@@ -2857,8 +2849,7 @@ class _JoinRoomPageState
 
             TextField(
               controller: roomController,
-              textCapitalization:
-              TextCapitalization.characters,
+              textCapitalization: TextCapitalization.characters,
               decoration: const InputDecoration(
                 labelText: 'Room Code',
                 hintText: 'Example: BUDWF',
@@ -2881,12 +2872,13 @@ class _JoinRoomPageState
                     ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child:
-                  CircularProgressIndicator(
+                  child: CircularProgressIndicator(
                     strokeWidth: 2,
                   ),
                 )
-                    : const Icon(Icons.login),
+                    : const Icon(
+                  Icons.login,
+                ),
                 label: Text(
                   isJoining
                       ? 'Joining...'
@@ -2907,13 +2899,6 @@ class _JoinRoomPageState
 // ============================================================
 // MEMBER ROOM PAGE
 // ============================================================
-//
-// Member is READ-ONLY.
-// The host controls Previous / Next.
-// Supabase Realtime automatically updates the member
-// whenever current_aarti_id changes in the room.
-//
-// ============================================================
 
 class MemberRoomPage extends StatefulWidget {
   final String roomCode;
@@ -2932,13 +2917,12 @@ class MemberRoomPage extends StatefulWidget {
       _MemberRoomPageState();
 }
 
-class _MemberRoomPageState
-    extends State<MemberRoomPage> {
+class _MemberRoomPageState extends State<MemberRoomPage> {
   late String currentAartiId;
 
   RealtimeChannel? roomChannel;
 
-  bool realtimeConnected = false;
+  bool isConnected = false;
 
   @override
   void initState() {
@@ -2954,16 +2938,6 @@ class _MemberRoomPageState
   // ==========================================================
 
   void startRealtime() {
-    debugPrint(
-      '==========================================',
-    );
-    debugPrint('Starting Realtime listener');
-    debugPrint('Room Code: ${widget.roomCode}');
-    debugPrint('Host ID: ${widget.hostId}');
-    debugPrint(
-      '==========================================',
-    );
-
     roomChannel = supabase
         .channel('member-room-${widget.roomCode}')
         .onPostgresChanges(
@@ -2971,58 +2945,44 @@ class _MemberRoomPageState
       schema: 'public',
       table: 'rooms',
       callback: (payload) {
-        debugPrint(
-          '==========================================',
-        );
-        debugPrint('REALTIME UPDATE RECEIVED');
-        debugPrint(
-          'Old Record: ${payload.oldRecord}',
-        );
-        debugPrint(
-          'New Record: ${payload.newRecord}',
-        );
-        debugPrint(
-          '==========================================',
-        );
-
         final newRecord = payload.newRecord;
 
-        final roomCode =
-        newRecord['room_code'] as String?;
+        // Make sure this update belongs to our room.
+        if (newRecord['room_code'] != widget.roomCode) {
+          return;
+        }
 
         final newAartiId =
-        newRecord['current_aarti_id']
-        as String?;
+        newRecord['current_aarti_id'] as String?;
 
         final isActive =
         newRecord['is_active'] as bool?;
 
-        // Ignore updates belonging to another room.
-        if (roomCode != widget.roomCode) {
-          debugPrint(
-            'Realtime update belongs to another room.',
-          );
-          return;
-        }
+        // ======================================================
+        // GROUP ENDED
+        // ======================================================
 
-        // Host ended the group.
         if (isActive == false) {
-          debugPrint('Host ended the group.');
-
           if (!mounted) return;
+
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'The host has ended the Group Aarti.',
+              ),
+            ),
+          );
 
           Navigator.pop(context);
           return;
         }
 
-        // Host changed the current Aarti.
+        // ======================================================
+        // AARTI CHANGED
+        // ======================================================
+
         if (newAartiId != null &&
             newAartiId != currentAartiId) {
-          debugPrint(
-            'Aarti changed: '
-                '$currentAartiId → $newAartiId',
-          );
-
           if (!mounted) return;
 
           setState(() {
@@ -3032,30 +2992,22 @@ class _MemberRoomPageState
       },
     )
         .subscribe((status, error) {
-      debugPrint(
-        '==========================================',
-      );
-      debugPrint(
-        'REALTIME STATUS: $status',
-      );
+      if (!mounted) return;
+
+      setState(() {
+        isConnected =
+            status == RealtimeSubscribeStatus.subscribed;
+      });
 
       if (error != null) {
         debugPrint(
-          'REALTIME ERROR: $error',
+          'Realtime error: $error',
         );
       }
 
       debugPrint(
-        '==========================================',
+        'Member room realtime status: $status',
       );
-
-      if (!mounted) return;
-
-      setState(() {
-        realtimeConnected =
-            status ==
-                RealtimeSubscribeStatus.subscribed;
-      });
     });
   }
 
@@ -3066,8 +3018,7 @@ class _MemberRoomPageState
   Aarti? get currentAarti {
     try {
       return aartis.firstWhere(
-            (aarti) =>
-        aarti.id == currentAartiId,
+            (aarti) => aarti.id == currentAartiId,
       );
     } catch (_) {
       return null;
@@ -3088,7 +3039,7 @@ class _MemberRoomPageState
   }
 
   // ==========================================================
-  // UI
+  // BUILD
   // ==========================================================
 
   @override
@@ -3097,146 +3048,198 @@ class _MemberRoomPageState
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Member Room'),
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ==================================================
-            // ROOM STATUS
-            // ==================================================
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    children: [
-                      Row(
-                        mainAxisAlignment:
-                        MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            realtimeConnected
-                                ? Icons.wifi
-                                : Icons.wifi_off,
-                            color: realtimeConnected
-                                ? Colors.green
-                                : Colors.red,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            realtimeConnected
-                                ? 'Connected to Host'
-                                : 'Connecting...',
-                            style: const TextStyle(
-                              fontWeight:
-                              FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-
-                      const SizedBox(height: 10),
-
-                      Text(
-                        'Room: ${widget.roomCode}',
-                        style: const TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-
-            // ==================================================
-            // CURRENT AARTI
-            // ==================================================
-
-            Expanded(
-              child: aarti == null
-                  ? const Center(
-                child: Text(
-                  'Aarti not found',
-                  style: TextStyle(
-                    fontSize: 18,
-                  ),
-                ),
-              )
-                  : SingleChildScrollView(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment:
-                  CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Currently Playing',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 10),
-
-                    Text(
-                      aarti.name,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Chip(
-                      label: Text(aarti.category),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    const Divider(),
-
-                    const SizedBox(height: 20),
-
-                    Text(
-                      aarti.lyrics,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        height: 1.7,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            // ==================================================
-            // MEMBER INFORMATION
-            // ==================================================
-
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(16),
-              child: const Text(
-                'The host controls the Aarti sequence.',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: Colors.grey,
-                ),
-              ),
-            ),
-          ],
+        title: const Text(
+          'Member Room',
         ),
+      ),
+      body: aarti == null
+          ? const Center(
+        child: Text(
+          'Aarti not found',
+        ),
+      )
+          : ListView(
+        padding: const EdgeInsets.all(20),
+        children: [
+          // ==================================================
+          // CONNECTION STATUS
+          // ==================================================
+
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 12,
+            ),
+            decoration: BoxDecoration(
+              color: isConnected
+                  ? Colors.green.withOpacity(0.12)
+                  : Colors.orange.withOpacity(0.12),
+              borderRadius:
+              BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  isConnected
+                      ? Icons.wifi
+                      : Icons.sync,
+                  color: isConnected
+                      ? Colors.green
+                      : Colors.orange,
+                ),
+
+                const SizedBox(
+                  width: 10,
+                ),
+
+                Expanded(
+                  child: Text(
+                    isConnected
+                        ? 'Connected to Host'
+                        : 'Connecting to Host...',
+                    style: const TextStyle(
+                      fontWeight:
+                      FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(
+            height: 20,
+          ),
+
+          // ==================================================
+          // ROOM CODE
+          // ==================================================
+
+          const Text(
+            'Room Code',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 15,
+            ),
+          ),
+
+          const SizedBox(
+            height: 5,
+          ),
+
+          Text(
+            widget.roomCode,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 5,
+            ),
+          ),
+
+          const SizedBox(
+            height: 30,
+          ),
+
+          // ==================================================
+          // CURRENT AARTI
+          // ==================================================
+
+          const Text(
+            'Now Playing',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.grey,
+              fontSize: 16,
+            ),
+          ),
+
+          const SizedBox(
+            height: 8,
+          ),
+
+          Text(
+            aarti.name,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(
+            height: 8,
+          ),
+
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 7,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.orange
+                  .withOpacity(0.12),
+              borderRadius:
+              BorderRadius.circular(20),
+            ),
+            child: Text(
+              aarti.category,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.orange,
+                fontWeight:
+                FontWeight.w600,
+              ),
+            ),
+          ),
+
+          const SizedBox(
+            height: 25,
+          ),
+
+          // ==================================================
+          // LYRICS
+          // ==================================================
+
+          Card(
+            child: Padding(
+              padding:
+              const EdgeInsets.all(20),
+              child: Text(
+                aarti.lyrics,
+                style: const TextStyle(
+                  fontSize: 18,
+                  height: 1.6,
+                ),
+              ),
+            ),
+          ),
+
+          const SizedBox(
+            height: 20,
+          ),
+
+          // ==================================================
+          // READ ONLY MESSAGE
+          // ==================================================
+
+          const Center(
+            child: Text(
+              'Aarti is controlled by the host',
+              style: TextStyle(
+                color: Colors.grey,
+                fontStyle:
+                FontStyle.italic,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
+
 
 // ============================================================
 // SEQUENCE LIST PAGE
