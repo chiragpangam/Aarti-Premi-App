@@ -1,12 +1,15 @@
 import 'dart:convert';
 import 'dart:math';
-import 'data/aarti_data.dart';
-import 'models/aarti.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'data/aarti_data.dart';
+import 'models/aarti.dart';
+import 'models/aarti_sequence.dart';
+import 'services/room_sync.dart';
 
 // ============================================================
 // SUPABASE CONFIGURATION
@@ -44,12 +47,6 @@ Future<void> main() async {
 }
 
 // ============================================================
-// SUPABASE CLIENT
-// ============================================================
-
-final supabase = Supabase.instance.client;
-
-// ============================================================
 // APP
 // ============================================================
 
@@ -71,97 +68,6 @@ class AartiApp extends StatelessWidget {
     );
   }
 }
-
-// ============================================================
-// AARTI MODEL
-// ============================================================
-
-
-
-// ============================================================
-// CATEGORY MODEL
-// ============================================================
-
-
-
-// ============================================================
-// AARTI SEQUENCE MODEL
-// ============================================================
-
-class AartiSequence {
-  final String name;
-  final List<String> aartiIds;
-
-  const AartiSequence({
-    required this.name,
-    required this.aartiIds,
-  });
-
-  Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'aartiIds': aartiIds,
-    };
-  }
-
-  factory AartiSequence.fromJson(
-      Map<String, dynamic> json,
-      ) {
-    return AartiSequence(
-      name: json['name'] ?? '',
-      aartiIds: List<String>.from(
-        json['aartiIds'] ?? [],
-      ),
-    );
-  }
-}
-
-// ============================================================
-// ROOM SYNC HELPER
-// ============================================================
-//
-// This is the important new function.
-//
-// It updates Supabase ONLY when we have:
-// 1. room code
-// 2. host ID
-//
-// Therefore normal individual browsing is unaffected.
-//
-// ============================================================
-
-Future<void> syncAartiToRoom({
-  required String roomCode,
-  required String hostId,
-  required String aartiId,
-}) async {
-  final result = await supabase
-      .from('rooms')
-      .update({
-    'current_aarti_id': aartiId,
-  })
-      .eq(
-    'room_code',
-    roomCode,
-  )
-      .eq(
-    'host_id',
-    hostId,
-  )
-      .eq(
-    'is_active',
-    true,
-  )
-      .select('id')
-      .maybeSingle();
-
-  if (result == null) {
-    throw Exception(
-      'Active room was not found.',
-    );
-  }
-}
-
 // ============================================================
 // HOME PAGE
 // ============================================================
