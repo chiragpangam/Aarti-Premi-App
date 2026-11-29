@@ -1336,6 +1336,8 @@ class _HostRoomPageState extends State<HostRoomPage> {
 
         isLoading = false;
       });
+
+      await restoreSavedSequence();
     } catch (e) {
       if (!mounted) return;
 
@@ -1430,6 +1432,70 @@ class _HostRoomPageState extends State<HostRoomPage> {
   // START A SEQUENCE
   // ==========================================================
 
+  String get sequenceKey => 'activeSequence_${widget.roomCode}';
+
+  Future<void> saveChosenSequence(String? name) async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (name == null) {
+      await prefs.remove(sequenceKey);
+    } else {
+      await prefs.setString(sequenceKey, name);
+    }
+  }
+
+  // Rebuilds the sequence the host chose earlier for this room.
+  // Falls back to all Aartis if the sequence was deleted or no
+  // longer contains the Aarti members are currently seeing.
+  Future<void> restoreSavedSequence() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final name = prefs.getString(sequenceKey);
+
+    if (name == null) return;
+
+    final saved = await loadSavedSequences();
+
+    AartiSequence? found;
+
+    for (final sequence in saved) {
+      if (sequence.name == name) {
+        found = sequence;
+        break;
+      }
+    }
+
+    if (found == null) {
+      await saveChosenSequence(null);
+      return;
+    }
+
+    final list = <Aarti>[];
+
+    for (final id in found.aartiIds) {
+      for (final aarti in aartis) {
+        if (aarti.id == id) {
+          list.add(aarti);
+          break;
+        }
+      }
+    }
+
+    final containsCurrent = list.any((aarti) => aarti.id == currentAartiId);
+
+    if (list.isEmpty || !containsCurrent) {
+      await saveChosenSequence(null);
+      return;
+    }
+
+    if (!mounted) return;
+
+    setState(() {
+      activeList = list;
+      activeSequenceName = name;
+    });
+  }
+
   Future<List<AartiSequence>> loadSavedSequences() async {
     final prefs = await SharedPreferences.getInstance();
 
@@ -1504,6 +1570,7 @@ class _HostRoomPageState extends State<HostRoomPage> {
         activeList = aartis;
         activeSequenceName = null;
       });
+      await saveChosenSequence(null);
       return;
     }
 
@@ -1547,6 +1614,8 @@ class _HostRoomPageState extends State<HostRoomPage> {
         activeSequenceName = sequence.name;
         currentAartiId = newList.first.id;
       });
+
+      await saveChosenSequence(sequence.name);
     } catch (e) {
       if (!mounted) return;
 
@@ -1629,6 +1698,7 @@ class _HostRoomPageState extends State<HostRoomPage> {
 
       await prefs.remove(activeRoomCodeKey);
       await prefs.remove(activeHostIdKey);
+      await prefs.remove(sequenceKey);
 
       if (!mounted) return;
 
