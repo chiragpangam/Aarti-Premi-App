@@ -2046,17 +2046,19 @@ class _HostRoomPageState
 
       await supabase
           .from('rooms')
-          .update({
-        'is_active': false,
-      })
-          .eq(
-        'room_code',
-        widget.roomCode,
-      )
-          .eq(
-        'host_id',
-        widget.hostId,
-      );
+          .update({'is_active': false})
+          .eq('room_code', widget.roomCode)
+          .eq('host_id', widget.hostId);
+
+      // Give members a moment to receive the "group ended"
+      // update before the row is removed.
+      await Future.delayed(const Duration(seconds: 3));
+
+      await supabase
+          .from('rooms')
+          .delete()
+          .eq('room_code', widget.roomCode)
+          .eq('host_id', widget.hostId);
 
       // ======================================================
       // CLEAR LOCAL ROOM
