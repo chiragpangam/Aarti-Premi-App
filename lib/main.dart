@@ -29,6 +29,16 @@ const String aartiSequencesKey = 'aartiSequences';
 
 const String activeRoomCodeKey = 'activeRoomCode';
 const String activeHostIdKey = 'activeHostId';
+// 'host' or 'member'. Older saved rooms have no role and are hosts.
+const String activeRoleKey = 'activeRole';
+
+Future<void> clearSavedRoom() async {
+  final prefs = await SharedPreferences.getInstance();
+
+  await prefs.remove(activeRoomCodeKey);
+  await prefs.remove(activeHostIdKey);
+  await prefs.remove(activeRoleKey);
+}
 
 // ============================================================
 // MAIN
@@ -170,13 +180,23 @@ class _HomePageState extends State<HomePage> {
   // LOAD ACTIVE ROOM
   // ==========================================================
 
+  bool get isMember => activeRoomCode != null && activeHostId == null;
+
   Future<void> loadActiveRoom() async {
     final prefs = await SharedPreferences.getInstance();
 
     final savedRoomCode = prefs.getString(activeRoomCodeKey);
     final savedHostId = prefs.getString(activeHostIdKey);
 
-    if (savedRoomCode == null || savedHostId == null) {
+    // Older saves have no role: a saved host id means host.
+    final savedRole =
+        prefs.getString(activeRoleKey) ?? (savedHostId != null ? 'host' : null);
+
+    final invalid = savedRoomCode == null ||
+        savedRole == null ||
+        (savedRole == 'host' && savedHostId == null);
+
+    if (invalid) {
       if (!mounted) return;
 
       setState(() {
@@ -197,8 +217,7 @@ class _HomePageState extends State<HomePage> {
           .maybeSingle();
 
       if (room == null) {
-        await prefs.remove(activeRoomCodeKey);
-        await prefs.remove(activeHostIdKey);
+        await clearSavedRoom();
 
         if (!mounted) return;
 
@@ -215,7 +234,8 @@ class _HomePageState extends State<HomePage> {
 
       setState(() {
         activeRoomCode = savedRoomCode;
-        activeHostId = savedHostId;
+        // Only the host keeps a host id. Members never control the room.
+        activeHostId = savedRole == 'host' ? savedHostId : null;
         isLoadingRoom = false;
       });
     } catch (_) {
@@ -224,6 +244,59 @@ class _HomePageState extends State<HomePage> {
       setState(() {
         isLoadingRoom = false;
       });
+    }
+  }
+
+  // ==========================================================
+  // REJOIN AS MEMBER
+  // ==========================================================
+
+  Future<void> openMemberRoom() async {
+    final code = activeRoomCode;
+
+    if (code == null) return;
+
+    try {
+      final room = await supabase
+          .from('rooms')
+          .select()
+          .eq('room_code', code)
+          .eq('is_active', true)
+          .maybeSingle();
+
+      if (!mounted) return;
+
+      if (room == null) {
+        await clearSavedRoom();
+        await loadActiveRoom();
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This group has ended.')),
+        );
+
+        return;
+      }
+
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MemberRoomPage(
+            roomCode: code,
+            hostId: room['host_id'] as String,
+            currentAartiId: room['current_aarti_id'] as String,
+          ),
+        ),
+      );
+
+      await loadActiveRoom();
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not rejoin: $e')),
+      );
     }
   }
 
@@ -317,13 +390,19 @@ class _HomePageState extends State<HomePage> {
   // GROUP AARTI
   // ==========================================================
 
-  void openGroupAarti() {
-    Navigator.push(
+  Future<void> openGroupAarti() async {
+    final joined = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (context) => const GroupAartiPage()),
-    ).then((_) {
-      loadActiveRoom();
-    });
+    );
+
+    await loadActiveRoom();
+
+    // The member just joined a room: open it from Home, so the
+    // back arrow always returns to Home.
+    if (joined == true && mounted) {
+      await openMemberRoom();
+    }
   }
 
   // ==========================================================
@@ -427,21 +506,21 @@ class _HomePageState extends State<HomePage> {
       elevation: 3,
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.groups)),
-        title: const Text(
-          'Active Group Aarti',
-          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+        title: Text(
+          isMember ? 'Rejoin Group Aarti' : 'Active Group Aarti',
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
         subtitle: FutureBuilder<String>(
           future: getActiveAartiName(),
           builder: (context, snapshot) {
             return Text(
               'Room: $activeRoomCode\n'
-                  'Host • ${snapshot.data ?? "Loading..."}',
+                  '${isMember ? "Member" : "Host"} • ${snapshot.data ?? "Loading..."}',
             );
           },
         ),
         trailing: const Icon(Icons.arrow_forward_ios, size: 18),
-        onTap: openActiveRoom,
+        onTap: isMember ? openMemberRoom : openActiveRoom,
       ),
     );
   }
@@ -1051,13 +1130,17 @@ class GroupAartiPage extends StatelessWidget {
               width: double.infinity,
               height: 55,
               child: OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
+                onPressed: () async {
+                  final joined = await Navigator.push<bool>(
                     context,
                     MaterialPageRoute(
                       builder: (context) => const JoinRoomPage(),
                     ),
                   );
+
+                  if (joined == true && context.mounted) {
+                    Navigator.pop(context, true);
+                  }
                 },
                 icon: const Icon(Icons.login),
                 label: const Text(
@@ -1132,6 +1215,7 @@ class _CreateRoomPageState extends State<CreateRoomPage> {
 
       await prefs.setString(activeRoomCodeKey, roomCode);
       await prefs.setString(activeHostIdKey, hostId);
+      await prefs.setString(activeRoleKey, 'host');
 
       if (!mounted) return;
 
@@ -1318,6 +1402,7 @@ class _HostRoomPageState extends State<HostRoomPage> {
 
         await prefs.remove(activeRoomCodeKey);
         await prefs.remove(activeHostIdKey);
+        await prefs.remove(activeRoleKey);
 
         if (!mounted) return;
 
@@ -1563,6 +1648,7 @@ class _HostRoomPageState extends State<HostRoomPage> {
     );
 
     if (choice == null) return;
+    if (!mounted) return;
 
     // Back to the normal full list. Members need no update.
     if (choice == -1) {
@@ -1698,6 +1784,7 @@ class _HostRoomPageState extends State<HostRoomPage> {
 
       await prefs.remove(activeRoomCodeKey);
       await prefs.remove(activeHostIdKey);
+      await prefs.remove(activeRoleKey);
       await prefs.remove(sequenceKey);
 
       if (!mounted) return;
@@ -1970,19 +2057,18 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
         return;
       }
 
-      final hostId = room['host_id'] as String;
-      final currentAartiId = room['current_aarti_id'] as String;
+      // Remember this room as a MEMBER room so the app can offer
+      // "Rejoin" later. Members never get a host id.
+      final prefs = await SharedPreferences.getInstance();
 
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(
-          builder: (context) => MemberRoomPage(
-            roomCode: roomCode,
-            hostId: hostId,
-            currentAartiId: currentAartiId,
-          ),
-        ),
-      );
+      await prefs.setString(activeRoomCodeKey, roomCode);
+      await prefs.setString(activeRoleKey, 'member');
+      await prefs.remove(activeHostIdKey);
+
+      if (!mounted) return;
+
+      // Go back to Home, which opens the member room.
+      Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
 
@@ -2128,6 +2214,8 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
             ),
           );
 
+          clearSavedRoom();
+
           Navigator.pop(context);
           return;
         }
@@ -2173,6 +2261,43 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
   }
 
   // ==========================================================
+  // LEAVE GROUP
+  // ==========================================================
+
+  Future<void> leaveGroup() async {
+    final shouldLeave = await showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Leave Group?'),
+          content: const Text(
+            'You will stop following the host. '
+                'You can join again with the room code.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Stay'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Leave'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (shouldLeave != true) return;
+
+    await clearSavedRoom();
+
+    if (!mounted) return;
+
+    Navigator.pop(context);
+  }
+
+  // ==========================================================
   // DISPOSE REALTIME
   // ==========================================================
 
@@ -2194,7 +2319,16 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
     final aarti = currentAarti;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Member Room')),
+      appBar: AppBar(
+        title: const Text('Member Room'),
+        actions: [
+          IconButton(
+            tooltip: 'Leave group',
+            icon: const Icon(Icons.exit_to_app),
+            onPressed: leaveGroup,
+          ),
+        ],
+      ),
       body: aarti == null
           ? const Center(child: Text('Aarti not found'))
           : ListView(
@@ -2321,6 +2455,16 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
               ),
             ),
           ),
+
+          const SizedBox(height: 24),
+
+          OutlinedButton.icon(
+            onPressed: leaveGroup,
+            icon: const Icon(Icons.exit_to_app),
+            label: const Text('Leave Group'),
+          ),
+
+          const SizedBox(height: 20),
         ],
       ),
     );
