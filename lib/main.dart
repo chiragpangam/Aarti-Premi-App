@@ -15,8 +15,7 @@ import 'services/room_sync.dart';
 // SUPABASE CONFIGURATION
 // ============================================================
 
-const String supabaseProjectUrl =
-    'https://nfkqjldzkrzsmsozrmte.supabase.co';
+const String supabaseProjectUrl = 'https://nfkqjldzkrzsmsozrmte.supabase.co';
 
 const String supabasePublishableKey =
     'sb_publishable_O6TfsQVpv3F0slvVBZ-OxQ_uFbz_Io7';
@@ -59,15 +58,14 @@ class AartiApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Aarti App',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.orange,
-        ),
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.orange),
         useMaterial3: true,
       ),
       home: const HomePage(),
     );
   }
 }
+
 // ============================================================
 // HOME PAGE
 // ============================================================
@@ -105,8 +103,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> loadFavorites() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final saved =
-        prefs.getStringList(favoriteAartisKey) ?? [];
+    final saved = prefs.getStringList(favoriteAartisKey) ?? [];
 
     if (!mounted) return;
 
@@ -143,18 +140,13 @@ class _HomePageState extends State<HomePage> {
   Future<void> loadSequences() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final saved =
-        prefs.getStringList(aartiSequencesKey) ?? [];
+    final saved = prefs.getStringList(aartiSequencesKey) ?? [];
 
     final loaded = <AartiSequence>[];
 
     for (final item in saved) {
       try {
-        loaded.add(
-          AartiSequence.fromJson(
-            jsonDecode(item),
-          ),
-        );
+        loaded.add(AartiSequence.fromJson(jsonDecode(item)));
       } catch (_) {}
     }
 
@@ -168,18 +160,10 @@ class _HomePageState extends State<HomePage> {
   Future<void> saveSequences() async {
     final prefs = await SharedPreferences.getInstance();
 
-    final data = sequences
-        .map(
-          (sequence) => jsonEncode(
-        sequence.toJson(),
-      ),
-    )
-        .toList();
+    final data =
+    sequences.map((sequence) => jsonEncode(sequence.toJson())).toList();
 
-    await prefs.setStringList(
-      aartiSequencesKey,
-      data,
-    );
+    await prefs.setStringList(aartiSequencesKey, data);
   }
 
   // ==========================================================
@@ -187,17 +171,12 @@ class _HomePageState extends State<HomePage> {
   // ==========================================================
 
   Future<void> loadActiveRoom() async {
-    final prefs =
-    await SharedPreferences.getInstance();
+    final prefs = await SharedPreferences.getInstance();
 
-    final savedRoomCode =
-    prefs.getString(activeRoomCodeKey);
+    final savedRoomCode = prefs.getString(activeRoomCodeKey);
+    final savedHostId = prefs.getString(activeHostIdKey);
 
-    final savedHostId =
-    prefs.getString(activeHostIdKey);
-
-    if (savedRoomCode == null ||
-        savedHostId == null) {
+    if (savedRoomCode == null || savedHostId == null) {
       if (!mounted) return;
 
       setState(() {
@@ -213,24 +192,13 @@ class _HomePageState extends State<HomePage> {
       final room = await supabase
           .from('rooms')
           .select()
-          .eq(
-        'room_code',
-        savedRoomCode,
-      )
-          .eq(
-        'is_active',
-        true,
-      )
+          .eq('room_code', savedRoomCode)
+          .eq('is_active', true)
           .maybeSingle();
 
       if (room == null) {
-        await prefs.remove(
-          activeRoomCodeKey,
-        );
-
-        await prefs.remove(
-          activeHostIdKey,
-        );
+        await prefs.remove(activeRoomCodeKey);
+        await prefs.remove(activeHostIdKey);
 
         if (!mounted) return;
 
@@ -265,8 +233,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<bool> syncFromHome(String aartiId) async {
     // No active room = normal individual browsing.
-    if (activeRoomCode == null ||
-        activeHostId == null) {
+    if (activeRoomCode == null || activeHostId == null) {
       return true;
     }
 
@@ -282,11 +249,7 @@ class _HomePageState extends State<HomePage> {
       if (!mounted) return false;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not sync Aarti: $e',
-          ),
-        ),
+        SnackBar(content: Text('Could not sync Aarti: $e')),
       );
 
       return false;
@@ -306,14 +269,8 @@ class _HomePageState extends State<HomePage> {
       final room = await supabase
           .from('rooms')
           .select('current_aarti_id')
-          .eq(
-        'room_code',
-        activeRoomCode!,
-      )
-          .eq(
-        'is_active',
-        true,
-      )
+          .eq('room_code', activeRoomCode!)
+          .eq('is_active', true)
           .maybeSingle();
 
       if (room == null) {
@@ -339,8 +296,7 @@ class _HomePageState extends State<HomePage> {
   // ==========================================================
 
   Future<void> openActiveRoom() async {
-    if (activeRoomCode == null ||
-        activeHostId == null) {
+    if (activeRoomCode == null || activeHostId == null) {
       return;
     }
 
@@ -364,10 +320,7 @@ class _HomePageState extends State<HomePage> {
   void openGroupAarti() {
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-        const GroupAartiPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const GroupAartiPage()),
     ).then((_) {
       loadActiveRoom();
     });
@@ -381,18 +334,16 @@ class _HomePageState extends State<HomePage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            SequenceListPage(
-              sequences: sequences,
-              onSequencesChanged:
-                  (updated) async {
-                setState(() {
-                  sequences = updated;
-                });
+        builder: (context) => SequenceListPage(
+          sequences: sequences,
+          onSequencesChanged: (updated) async {
+            setState(() {
+              sequences = updated;
+            });
 
-                await saveSequences();
-              },
-            ),
+            await saveSequences();
+          },
+        ),
       ),
     );
 
@@ -403,24 +354,18 @@ class _HomePageState extends State<HomePage> {
   // CATEGORY
   // ==========================================================
 
-  void openCategory(
-      AartiCategory category,
-      ) {
+  void openCategory(AartiCategory category) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            CategoryPage(
-              category: category.name,
-              emoji: category.emoji,
-              favoriteAartis: favoriteAartis,
-              onFavoriteChanged:
-              toggleFavorite,
-              activeRoomCode:
-              activeRoomCode,
-              activeHostId:
-              activeHostId,
-            ),
+        builder: (context) => CategoryPage(
+          category: category.name,
+          emoji: category.emoji,
+          favoriteAartis: favoriteAartis,
+          onFavoriteChanged: toggleFavorite,
+          activeRoomCode: activeRoomCode,
+          activeHostId: activeHostId,
+        ),
       ),
     ).then((_) {
       loadFavorites();
@@ -431,13 +376,10 @@ class _HomePageState extends State<HomePage> {
   // OPEN AARTI FROM HOME
   // ==========================================================
 
-  Future<void> openAartiFromHome(
-      int index,
-      ) async {
+  Future<void> openAartiFromHome(int index) async {
     final aarti = aartis[index];
 
-    final synced =
-    await syncFromHome(aarti.id);
+    final synced = await syncFromHome(aarti.id);
 
     if (!synced) return;
 
@@ -446,19 +388,14 @@ class _HomePageState extends State<HomePage> {
     await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            AartiReader(
-              aartis: aartis,
-              currentIndex: index,
-              favoriteAartis:
-              favoriteAartis,
-              onFavoriteChanged:
-              toggleFavorite,
-              activeRoomCode:
-              activeRoomCode,
-              activeHostId:
-              activeHostId,
-            ),
+        builder: (context) => AartiReader(
+          aartis: aartis,
+          currentIndex: index,
+          favoriteAartis: favoriteAartis,
+          onFavoriteChanged: toggleFavorite,
+          activeRoomCode: activeRoomCode,
+          activeHostId: activeHostId,
+        ),
       ),
     );
 
@@ -474,24 +411,13 @@ class _HomePageState extends State<HomePage> {
     if (activeRoomCode == null) {
       return Card(
         child: ListTile(
-          leading: const CircleAvatar(
-            child: Icon(Icons.groups),
-          ),
+          leading: const CircleAvatar(child: Icon(Icons.groups)),
           title: const Text(
             'Group Aarti',
-            style: TextStyle(
-              fontSize: 17,
-              fontWeight:
-              FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
           ),
-          subtitle: const Text(
-            'Create or join a shared Aarti room',
-          ),
-          trailing: const Icon(
-            Icons.arrow_forward_ios,
-            size: 18,
-          ),
+          subtitle: const Text('Create or join a shared Aarti room'),
+          trailing: const Icon(Icons.arrow_forward_ios, size: 18),
           onTap: openGroupAarti,
         ),
       );
@@ -500,32 +426,21 @@ class _HomePageState extends State<HomePage> {
     return Card(
       elevation: 3,
       child: ListTile(
-        leading: const CircleAvatar(
-          child: Icon(Icons.groups),
-        ),
+        leading: const CircleAvatar(child: Icon(Icons.groups)),
         title: const Text(
           'Active Group Aarti',
-          style: TextStyle(
-            fontSize: 17,
-            fontWeight:
-            FontWeight.bold,
-          ),
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
         ),
-        subtitle:
-        FutureBuilder<String>(
+        subtitle: FutureBuilder<String>(
           future: getActiveAartiName(),
-          builder:
-              (context, snapshot) {
+          builder: (context, snapshot) {
             return Text(
               'Room: $activeRoomCode\n'
                   'Host • ${snapshot.data ?? "Loading..."}',
             );
           },
         ),
-        trailing: const Icon(
-          Icons.arrow_forward_ios,
-          size: 18,
-        ),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 18),
         onTap: openActiveRoom,
       ),
     );
@@ -541,173 +456,104 @@ class _HomePageState extends State<HomePage> {
       appBar: AppBar(
         title: const Text(
           '🕉️ Aarti App',
-          style: TextStyle(
-            fontWeight:
-            FontWeight.bold,
-          ),
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
       ),
       body: isLoadingRoom
-          ? const Center(
-        child:
-        CircularProgressIndicator(),
-      )
+          ? const Center(child: CircularProgressIndicator())
           : ListView(
-        padding:
-        const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(16),
         children: [
           const Text(
             'Aartis',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight:
-              FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 8),
-
           const Text(
             'Choose an Aarti category',
-            style: TextStyle(
-              fontSize: 16,
-              color: Colors.grey,
-            ),
+            style: TextStyle(fontSize: 16, color: Colors.grey),
           ),
-
           const SizedBox(height: 20),
 
           buildGroupAartiCard(),
 
           const SizedBox(height: 12),
 
-          // ==================================================
+          // ================================================
           // SEQUENCES
-          // ==================================================
-
+          // ================================================
           Card(
             child: ListTile(
-              leading:
-              const CircleAvatar(
-                child: Icon(
-                  Icons.playlist_play,
-                ),
+              leading: const CircleAvatar(
+                child: Icon(Icons.playlist_play),
               ),
               title: const Text(
                 'My Aarti Sequences',
                 style: TextStyle(
                   fontSize: 17,
-                  fontWeight:
-                  FontWeight.bold,
+                  fontWeight: FontWeight.bold,
                 ),
               ),
-              subtitle: const Text(
-                'Create and manage your Aarti order',
-              ),
-              trailing:
-              const Icon(
-                Icons.arrow_forward_ios,
-                size: 18,
-              ),
-              onTap:
-              openSequences,
+              subtitle: const Text('Create and manage your Aarti order'),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 18),
+              onTap: openSequences,
             ),
           ),
 
           const SizedBox(height: 24),
 
-          // ==================================================
+          // ================================================
           // CATEGORIES
-          // ==================================================
-
+          // ================================================
           const Text(
             'Categories',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight:
-              FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 12),
 
           GridView.builder(
             shrinkWrap: true,
-            physics:
-            const NeverScrollableScrollPhysics(),
-            itemCount:
-            categories.length,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: categories.length,
             gridDelegate:
             const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
-              childAspectRatio:
-              1.15,
+              childAspectRatio: 1.15,
             ),
-            itemBuilder:
-                (context, index) {
-              final category =
-              categories[index];
+            itemBuilder: (context, index) {
+              final category = categories[index];
 
-              final count =
-                  aartis
-                      .where(
-                        (aarti) =>
-                    aarti.category ==
-                        category.name,
-                  )
-                      .length;
+              final count = aartis
+                  .where((aarti) => aarti.category == category.name)
+                  .length;
 
               return Card(
                 child: InkWell(
-                  borderRadius:
-                  BorderRadius
-                      .circular(12),
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () {
-                    openCategory(
-                      category,
-                    );
+                    openCategory(category);
                   },
                   child: Column(
-                    mainAxisAlignment:
-                    MainAxisAlignment
-                        .center,
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         category.emoji,
-                        style:
-                        const TextStyle(
-                          fontSize: 30,
-                        ),
+                        style: const TextStyle(fontSize: 30),
                       ),
-
-                      const SizedBox(
-                        height: 6,
-                      ),
-
+                      const SizedBox(height: 6),
                       Text(
                         category.name,
-                        style:
-                        const TextStyle(
+                        style: const TextStyle(
                           fontSize: 17,
-                          fontWeight:
-                          FontWeight
-                              .bold,
+                          fontWeight: FontWeight.bold,
                         ),
                       ),
-
-                      const SizedBox(
-                        height: 4,
-                      ),
-
+                      const SizedBox(height: 4),
                       Text(
                         '$count Aartis',
-                        style:
-                        const TextStyle(
-                          color:
-                          Colors.grey,
-                        ),
+                        style: const TextStyle(color: Colors.grey),
                       ),
                     ],
                   ),
@@ -718,47 +564,27 @@ class _HomePageState extends State<HomePage> {
 
           const SizedBox(height: 24),
 
-          // ==================================================
+          // ================================================
           // ALL AARTIS
-          // ==================================================
-
+          // ================================================
           const Text(
             'All Aartis',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight:
-              FontWeight.bold,
-            ),
+            style: TextStyle(fontSize: 21, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 12),
 
-          for (int i = 0;
-          i < aartis.length;
-          i++)
+          for (int i = 0; i < aartis.length; i++)
             Card(
-              margin:
-              const EdgeInsets.only(
-                bottom: 12,
-              ),
+              margin: const EdgeInsets.only(bottom: 12),
               child: ListTile(
-                leading:
-                const CircleAvatar(
-                  child: Icon(
-                    Icons.music_note,
-                  ),
+                leading: const CircleAvatar(
+                  child: Icon(Icons.music_note),
                 ),
                 title: Text(
                   aartis[i].name,
-                  style:
-                  const TextStyle(
-                    fontWeight:
-                    FontWeight.w600,
-                  ),
+                  style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
-                subtitle: Text(
-                  aartis[i].category,
-                ),
+                subtitle: Text(aartis[i].category),
                 trailing: IconButton(
                   tooltip: favoriteAartis.contains(aartis[i].id)
                       ? 'Remove from Favorites'
@@ -775,12 +601,6 @@ class _HomePageState extends State<HomePage> {
                         : Colors.grey,
                   ),
                 ),
-
-                // ==================================================
-                // FIX:
-                // HOME AARTI NOW SYNCS TO ROOM
-                // ==================================================
-
                 onTap: () {
                   openAartiFromHome(i);
                 },
@@ -802,11 +622,8 @@ class CategoryPage extends StatelessWidget {
 
   final Set<String> favoriteAartis;
 
-  final Future<void> Function(
-      String id,
-      ) onFavoriteChanged;
+  final Future<void> Function(String id) onFavoriteChanged;
 
-  // NEW
   final String? activeRoomCode;
   final String? activeHostId;
 
@@ -828,8 +645,7 @@ class CategoryPage extends StatelessWidget {
       ) async {
     // If this device is hosting an active room,
     // synchronize before opening the reader.
-    if (activeRoomCode != null &&
-        activeHostId != null) {
+    if (activeRoomCode != null && activeHostId != null) {
       try {
         await syncAartiToRoom(
           roomCode: activeRoomCode!,
@@ -839,13 +655,8 @@ class CategoryPage extends StatelessWidget {
       } catch (e) {
         if (!context.mounted) return;
 
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-          SnackBar(
-            content: Text(
-              'Could not sync Aarti: $e',
-            ),
-          ),
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not sync Aarti: $e')),
         );
 
         return;
@@ -857,90 +668,52 @@ class CategoryPage extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            AartiReader(
-              aartis: categoryAartis,
-              currentIndex: index,
-              favoriteAartis:
-              favoriteAartis,
-              onFavoriteChanged:
-              onFavoriteChanged,
-              activeRoomCode:
-              activeRoomCode,
-              activeHostId:
-              activeHostId,
-            ),
+        builder: (context) => AartiReader(
+          aartis: categoryAartis,
+          currentIndex: index,
+          favoriteAartis: favoriteAartis,
+          onFavoriteChanged: onFavoriteChanged,
+          activeRoomCode: activeRoomCode,
+          activeHostId: activeHostId,
+        ),
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final categoryAartis = aartis
-        .where(
-          (aarti) =>
-      aarti.category == category,
-    )
-        .toList();
+    final categoryAartis =
+    aartis.where((aarti) => aarti.category == category).toList();
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          '$emoji $category Aartis',
-        ),
-      ),
+      appBar: AppBar(title: Text('$emoji $category Aartis')),
       body: categoryAartis.isEmpty
-          ? Center(
-        child: Text(
-          'No $category Aartis added yet.',
-        ),
-      )
+          ? Center(child: Text('No $category Aartis added yet.'))
           : ListView.builder(
-        padding:
-        const EdgeInsets.all(12),
-        itemCount:
-        categoryAartis.length,
-        itemBuilder:
-            (context, index) {
-          final aarti =
-          categoryAartis[index];
-
-
+        padding: const EdgeInsets.all(12),
+        itemCount: categoryAartis.length,
+        itemBuilder: (context, index) {
+          final aarti = categoryAartis[index];
 
           return Card(
-            margin:
-            const EdgeInsets.only(
-              bottom: 10,
-            ),
+            margin: const EdgeInsets.only(bottom: 10),
             child: ListTile(
-              leading: CircleAvatar(
-                child: Text(
-                  '${index + 1}',
-                ),
-              ),
+              leading: CircleAvatar(child: Text('${index + 1}')),
               title: Text(
                 aarti.name,
-                style:
-                const TextStyle(
-                  fontWeight:
-                  FontWeight.bold,
-                ),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              subtitle:
-              Text(aarti.category),
+              subtitle: Text(aarti.category),
               trailing: StatefulBuilder(
                 builder: (context, setHeartState) {
-                  final isFav =
-                  favoriteAartis.contains(aarti.id);
+                  final isFav = favoriteAartis.contains(aarti.id);
 
                   return IconButton(
                     tooltip: isFav
                         ? 'Remove from Favorites'
                         : 'Add to Favorites',
                     icon: Icon(
-                      isFav
-                          ? Icons.favorite
-                          : Icons.favorite_border,
+                      isFav ? Icons.favorite : Icons.favorite_border,
                       color: isFav ? Colors.red : null,
                     ),
                     onPressed: () async {
@@ -951,12 +724,7 @@ class CategoryPage extends StatelessWidget {
                 },
               ),
               onTap: () {
-                openAarti(
-                  context,
-                  aarti,
-                  categoryAartis,
-                  index,
-                );
+                openAarti(context, aarti, categoryAartis, index);
               },
             ),
           );
@@ -976,13 +744,9 @@ class AartiReader extends StatefulWidget {
 
   final Set<String> favoriteAartis;
 
-  final Future<void> Function(
-      String id,
-      ) onFavoriteChanged;
+  final Future<void> Function(String id) onFavoriteChanged;
 
-  // NEW:
-  // These are only supplied when the host is
-  // reading an Aarti inside an active room.
+  // Only supplied when the host is reading inside an active room.
   final String? activeRoomCode;
   final String? activeHostId;
 
@@ -997,12 +761,10 @@ class AartiReader extends StatefulWidget {
   });
 
   @override
-  State<AartiReader> createState() =>
-      _AartiReaderState();
+  State<AartiReader> createState() => _AartiReaderState();
 }
 
-class _AartiReaderState
-    extends State<AartiReader> {
+class _AartiReaderState extends State<AartiReader> {
   late int currentIndex;
 
   bool isSyncing = false;
@@ -1011,8 +773,7 @@ class _AartiReaderState
   void initState() {
     super.initState();
 
-    currentIndex =
-        widget.currentIndex;
+    currentIndex = widget.currentIndex;
   }
 
   // ==========================================================
@@ -1020,8 +781,7 @@ class _AartiReaderState
   // ==========================================================
 
   Future<bool> syncCurrentAarti() async {
-    if (widget.activeRoomCode == null ||
-        widget.activeHostId == null) {
+    if (widget.activeRoomCode == null || widget.activeHostId == null) {
       return true;
     }
 
@@ -1031,25 +791,17 @@ class _AartiReaderState
       });
 
       await syncAartiToRoom(
-        roomCode:
-        widget.activeRoomCode!,
-        hostId:
-        widget.activeHostId!,
-        aartiId:
-        widget.aartis[currentIndex].id,
+        roomCode: widget.activeRoomCode!,
+        hostId: widget.activeHostId!,
+        aartiId: widget.aartis[currentIndex].id,
       );
 
       return true;
     } catch (e) {
       if (!mounted) return false;
 
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not sync Aarti: $e',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not sync Aarti: $e')),
       );
 
       return false;
@@ -1067,8 +819,7 @@ class _AartiReaderState
   // ==========================================================
 
   Future<void> previous() async {
-    if (currentIndex <= 0 ||
-        isSyncing) {
+    if (currentIndex <= 0 || isSyncing) {
       return;
     }
 
@@ -1078,8 +829,7 @@ class _AartiReaderState
       currentIndex--;
     });
 
-    final success =
-    await syncCurrentAarti();
+    final success = await syncCurrentAarti();
 
     if (!success && mounted) {
       setState(() {
@@ -1093,9 +843,7 @@ class _AartiReaderState
   // ==========================================================
 
   Future<void> next() async {
-    if (currentIndex >=
-        widget.aartis.length - 1 ||
-        isSyncing) {
+    if (currentIndex >= widget.aartis.length - 1 || isSyncing) {
       return;
     }
 
@@ -1105,8 +853,7 @@ class _AartiReaderState
       currentIndex++;
     });
 
-    final success =
-    await syncCurrentAarti();
+    final success = await syncCurrentAarti();
 
     if (!success && mounted) {
       setState(() {
@@ -1117,102 +864,58 @@ class _AartiReaderState
 
   @override
   Widget build(BuildContext context) {
-    final aarti =
-    widget.aartis[currentIndex];
+    final aarti = widget.aartis[currentIndex];
 
-    final isFavorite =
-    widget.favoriteAartis
-        .contains(aarti.id);
+    final isFavorite = widget.favoriteAartis.contains(aarti.id);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(aarti.name),
-      ),
+      appBar: AppBar(title: Text(aarti.name)),
       body: Column(
         children: [
           Expanded(
-            child:
-            SingleChildScrollView(
-              padding:
-              const EdgeInsets.all(20),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(20),
               child: Column(
-                crossAxisAlignment:
-                CrossAxisAlignment
-                    .start,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '🙏 ${aarti.name}',
-                    style:
-                    const TextStyle(
+                    style: const TextStyle(
                       fontSize: 26,
-                      fontWeight:
-                      FontWeight.bold,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-
-                  const SizedBox(
-                    height: 8,
-                  ),
-
+                  const SizedBox(height: 8),
                   Text(
                     'Category: ${aarti.category}',
-                    style:
-                    const TextStyle(
-                      color: Colors.grey,
-                    ),
+                    style: const TextStyle(color: Colors.grey),
                   ),
 
-                  // ==================================================
+                  // ==============================================
                   // HOST SYNC INDICATOR
-                  // ==================================================
-
-                  if (widget
-                      .activeRoomCode !=
-                      null &&
-                      widget.activeHostId !=
-                          null) ...[
-                    const SizedBox(
-                      height: 12,
-                    ),
+                  // ==============================================
+                  if (widget.activeRoomCode != null &&
+                      widget.activeHostId != null) ...[
+                    const SizedBox(height: 12),
                     Container(
-                      width:
-                      double.infinity,
-                      padding:
-                      const EdgeInsets
-                          .symmetric(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 10,
                       ),
-                      decoration:
-                      BoxDecoration(
-                        borderRadius:
-                        BorderRadius
-                            .circular(
-                          12,
-                        ),
-                        color: Colors
-                            .orange
-                            .withValues(
-                          alpha: 0.12,
-                        ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        color: Colors.orange.withValues(alpha: 0.12),
                       ),
                       child: Row(
                         children: [
-                          const Icon(
-                            Icons.groups,
-                            size: 20,
-                          ),
-                          const SizedBox(
-                            width: 8,
-                          ),
+                          const Icon(Icons.groups, size: 20),
+                          const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               'Host • Room ${widget.activeRoomCode}',
-                              style:
-                              const TextStyle(
-                                fontWeight:
-                                FontWeight
-                                    .w600,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
@@ -1221,67 +924,39 @@ class _AartiReaderState
                     ),
                   ],
 
-                  const SizedBox(
-                    height: 20,
-                  ),
+                  const SizedBox(height: 20),
 
                   Center(
-                    child:
-                    ElevatedButton.icon(
+                    child: ElevatedButton.icon(
                       onPressed: () async {
-                        await widget
-                            .onFavoriteChanged(
-                          aarti.id,
-                        );
+                        await widget.onFavoriteChanged(aarti.id);
 
                         if (mounted) {
                           setState(() {});
                         }
                       },
                       icon: Icon(
-                        isFavorite
-                            ? Icons.favorite
-                            : Icons
-                            .favorite_border,
+                        isFavorite ? Icons.favorite : Icons.favorite_border,
                       ),
                       label: Text(
-                        isFavorite
-                            ? 'Remove Favorite'
-                            : 'Add to Favorites',
+                        isFavorite ? 'Remove Favorite' : 'Add to Favorites',
                       ),
                     ),
                   ),
 
-                  const SizedBox(
-                    height: 25,
-                  ),
+                  const SizedBox(height: 25),
 
                   Container(
-                    width:
-                    double.infinity,
-                    padding:
-                    const EdgeInsets.all(
-                      20,
-                    ),
-                    decoration:
-                    BoxDecoration(
-                      borderRadius:
-                      BorderRadius.circular(
-                        16,
-                      ),
-                      color: Theme.of(
-                        context,
-                      )
-                          .colorScheme
-                          .surfaceContainerHighest,
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(16),
+                      color:
+                      Theme.of(context).colorScheme.surfaceContainerHighest,
                     ),
                     child: Text(
                       aarti.lyrics,
-                      style:
-                      const TextStyle(
-                        fontSize: 20,
-                        height: 1.7,
-                      ),
+                      style: const TextStyle(fontSize: 20, height: 1.7),
                     ),
                   ),
                 ],
@@ -1291,53 +966,26 @@ class _AartiReaderState
 
           SafeArea(
             child: Padding(
-              padding:
-              const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(12),
               child: Row(
                 children: [
                   Expanded(
-                    child:
-                    OutlinedButton.icon(
+                    child: OutlinedButton.icon(
                       onPressed:
-                      currentIndex > 0 &&
-                          !isSyncing
-                          ? previous
-                          : null,
-                      icon:
-                      const Icon(
-                        Icons.arrow_back,
-                      ),
-                      label:
-                      const Text(
-                        'Previous',
-                      ),
+                      currentIndex > 0 && !isSyncing ? previous : null,
+                      icon: const Icon(Icons.arrow_back),
+                      label: const Text('Previous'),
                     ),
                   ),
-
-                  const SizedBox(
-                    width: 12,
-                  ),
-
+                  const SizedBox(width: 12),
                   Expanded(
-                    child:
-                    ElevatedButton.icon(
-                      onPressed:
-                      currentIndex <
-                          widget
-                              .aartis
-                              .length -
-                              1 &&
+                    child: ElevatedButton.icon(
+                      onPressed: currentIndex < widget.aartis.length - 1 &&
                           !isSyncing
                           ? next
                           : null,
-                      icon:
-                      const Icon(
-                        Icons.arrow_forward,
-                      ),
-                      label:
-                      const Text(
-                        'Next',
-                      ),
+                      icon: const Icon(Icons.arrow_forward),
+                      label: const Text('Next'),
                     ),
                   ),
                 ],
@@ -1354,123 +1002,67 @@ class _AartiReaderState
 // GROUP AARTI PAGE
 // ============================================================
 
-class GroupAartiPage
-    extends StatelessWidget {
+class GroupAartiPage extends StatelessWidget {
   const GroupAartiPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title:
-        const Text('Group Aarti'),
-      ),
+      appBar: AppBar(title: const Text('Group Aarti')),
       body: Padding(
-        padding:
-        const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
-          mainAxisAlignment:
-          MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.groups,
-              size: 80,
-              color: Colors.orange,
-            ),
-
-            const SizedBox(
-              height: 20,
-            ),
-
+            const Icon(Icons.groups, size: 80, color: Colors.orange),
+            const SizedBox(height: 20),
             const Text(
               'Group Aarti',
-              style:
-              TextStyle(
-                fontSize: 28,
-                fontWeight:
-                FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
             ),
-
-            const SizedBox(
-              height: 10,
-            ),
-
+            const SizedBox(height: 10),
             const Text(
               'Create a room and share the same Aarti with everyone.',
-              textAlign:
-              TextAlign.center,
-              style:
-              TextStyle(
-                color: Colors.grey,
-                fontSize: 16,
-              ),
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey, fontSize: 16),
             ),
-
-            const SizedBox(
-              height: 40,
-            ),
-
+            const SizedBox(height: 40),
             SizedBox(
-              width:
-              double.infinity,
+              width: double.infinity,
               height: 55,
-              child:
-              ElevatedButton.icon(
+              child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder:
-                          (context) =>
-                      const CreateRoomPage(),
+                      builder: (context) => const CreateRoomPage(),
                     ),
                   );
                 },
-                icon:
-                const Icon(Icons.add),
-                label:
-                const Text(
+                icon: const Icon(Icons.add),
+                label: const Text(
                   'Create Room',
-                  style:
-                  TextStyle(
-                    fontSize: 18,
-                  ),
+                  style: TextStyle(fontSize: 18),
                 ),
               ),
             ),
-
-            const SizedBox(
-              height: 15,
-            ),
-
+            const SizedBox(height: 15),
             SizedBox(
-              width:
-              double.infinity,
+              width: double.infinity,
               height: 55,
-              child:
-              OutlinedButton.icon(
+              child: OutlinedButton.icon(
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder:
-                          (context) =>
-                      const JoinRoomPage(),
+                      builder: (context) => const JoinRoomPage(),
                     ),
                   );
                 },
-                icon:
-                const Icon(
-                  Icons.login,
-                ),
-                label:
-                const Text(
+                icon: const Icon(Icons.login),
+                label: const Text(
                   'Join Room',
-                  style:
-                  TextStyle(
-                    fontSize: 18,
-                  ),
+                  style: TextStyle(fontSize: 18),
                 ),
               ),
             ),
@@ -1485,19 +1077,14 @@ class GroupAartiPage
 // CREATE ROOM PAGE
 // ============================================================
 
-class CreateRoomPage
-    extends StatefulWidget {
-  const CreateRoomPage({
-    super.key,
-  });
+class CreateRoomPage extends StatefulWidget {
+  const CreateRoomPage({super.key});
 
   @override
-  State<CreateRoomPage> createState() =>
-      _CreateRoomPageState();
+  State<CreateRoomPage> createState() => _CreateRoomPageState();
 }
 
-class _CreateRoomPageState
-    extends State<CreateRoomPage> {
+class _CreateRoomPageState extends State<CreateRoomPage> {
   bool isCreating = false;
 
   String generateRoomCode() {
@@ -1516,8 +1103,7 @@ class _CreateRoomPageState
     });
 
     try {
-      final hostId =
-      DateTime.now().millisecondsSinceEpoch.toString();
+      final hostId = DateTime.now().millisecondsSinceEpoch.toString();
 
       String roomCode = '';
 
@@ -1542,19 +1128,10 @@ class _CreateRoomPageState
       // SAVE LOCALLY
       // ======================================================
 
-      final prefs =
-      await SharedPreferences
-          .getInstance();
+      final prefs = await SharedPreferences.getInstance();
 
-      await prefs.setString(
-        activeRoomCodeKey,
-        roomCode,
-      );
-
-      await prefs.setString(
-        activeHostIdKey,
-        hostId,
-      );
+      await prefs.setString(activeRoomCodeKey, roomCode);
+      await prefs.setString(activeHostIdKey, hostId);
 
       if (!mounted) return;
 
@@ -1567,80 +1144,43 @@ class _CreateRoomPageState
         barrierDismissible: false,
         builder: (context) {
           return AlertDialog(
-            title:
-            const Text(
-              'Group Aarti Created',
-            ),
+            title: const Text('Group Aarti Created'),
             content: Column(
-              mainAxisSize:
-              MainAxisSize.min,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 const Text(
                   'Share this Room Code with the members:',
-                  textAlign:
-                  TextAlign.center,
+                  textAlign: TextAlign.center,
                 ),
-
-                const SizedBox(
-                  height: 20,
-                ),
-
+                const SizedBox(height: 20),
                 Text(
                   roomCode,
-                  style:
-                  const TextStyle(
+                  style: const TextStyle(
                     fontSize: 32,
-                    fontWeight:
-                    FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                     letterSpacing: 5,
                   ),
                 ),
-
-                const SizedBox(
-                  height: 10,
-                ),
-
+                const SizedBox(height: 10),
                 OutlinedButton.icon(
                   onPressed: () {
-                    Clipboard.setData(
-                      ClipboardData(
-                        text: roomCode,
-                      ),
-                    );
+                    Clipboard.setData(ClipboardData(text: roomCode));
 
-                    ScaffoldMessenger
-                        .of(
-                      context,
-                    ).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Room code copied',
-                        ),
-                      ),
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Room code copied')),
                     );
                   },
-                  icon:
-                  const Icon(
-                    Icons.copy,
-                  ),
-                  label:
-                  const Text(
-                    'Copy Code',
-                  ),
+                  icon: const Icon(Icons.copy),
+                  label: const Text('Copy Code'),
                 ),
               ],
             ),
             actions: [
               FilledButton(
                 onPressed: () {
-                  Navigator.pop(
-                    context,
-                  );
+                  Navigator.pop(context);
                 },
-                child:
-                const Text(
-                  'Go to Home',
-                ),
+                child: const Text('Go to Home'),
               ),
             ],
           );
@@ -1653,21 +1193,12 @@ class _CreateRoomPageState
       // RETURN HOME
       // ======================================================
 
-      Navigator.popUntil(
-        context,
-            (route) => route.isFirst,
-      );
+      Navigator.popUntil(context, (route) => route.isFirst);
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not create room: $e',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not create room: $e')),
       );
     } finally {
       if (mounted) {
@@ -1681,90 +1212,46 @@ class _CreateRoomPageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title:
-        const Text('Create Room'),
-      ),
+      appBar: AppBar(title: const Text('Create Room')),
       body: Center(
         child: Padding(
-          padding:
-          const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(24),
           child: Column(
-            mainAxisAlignment:
-            MainAxisAlignment.center,
+            mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Icon(
-                Icons
-                    .add_circle_outline,
+                Icons.add_circle_outline,
                 size: 80,
                 color: Colors.orange,
               ),
-
-              const SizedBox(
-                height: 25,
-              ),
-
+              const SizedBox(height: 25),
               const Text(
                 'Create a Group Aarti Room',
-                textAlign:
-                TextAlign.center,
-                style:
-                TextStyle(
-                  fontSize: 24,
-                  fontWeight:
-                  FontWeight.bold,
-                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
               ),
-
-              const SizedBox(
-                height: 12,
-              ),
-
+              const SizedBox(height: 12),
               const Text(
                 'You will become the Host and control which Aarti everyone sees.',
-                textAlign:
-                TextAlign.center,
-                style:
-                TextStyle(
-                  color: Colors.grey,
-                  fontSize: 16,
-                ),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.grey, fontSize: 16),
               ),
-
-              const SizedBox(
-                height: 35,
-              ),
-
+              const SizedBox(height: 35),
               SizedBox(
-                width:
-                double.infinity,
+                width: double.infinity,
                 height: 55,
-                child:
-                ElevatedButton.icon(
-                  onPressed:
-                  isCreating
-                      ? null
-                      : createRoom,
+                child: ElevatedButton.icon(
+                  onPressed: isCreating ? null : createRoom,
                   icon: isCreating
                       ? const SizedBox(
                     height: 20,
                     width: 20,
-                    child:
-                    CircularProgressIndicator(
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                      : const Icon(
-                    Icons.add,
-                  ),
+                      : const Icon(Icons.add),
                   label: Text(
-                    isCreating
-                        ? 'Creating...'
-                        : 'Create Room',
-                    style:
-                    const TextStyle(
-                      fontSize: 18,
-                    ),
+                    isCreating ? 'Creating...' : 'Create Room',
+                    style: const TextStyle(fontSize: 18),
                   ),
                 ),
               ),
@@ -1780,8 +1267,7 @@ class _CreateRoomPageState
 // HOST ROOM PAGE
 // ============================================================
 
-class HostRoomPage
-    extends StatefulWidget {
+class HostRoomPage extends StatefulWidget {
   final String roomCode;
   final String hostId;
 
@@ -1792,17 +1278,20 @@ class HostRoomPage
   });
 
   @override
-  State<HostRoomPage> createState() =>
-      _HostRoomPageState();
+  State<HostRoomPage> createState() => _HostRoomPageState();
 }
 
-class _HostRoomPageState
-    extends State<HostRoomPage> {
+class _HostRoomPageState extends State<HostRoomPage> {
   String? currentAartiId;
 
   bool isLoading = true;
   bool isChangingAarti = false;
   bool isDismissing = false;
+
+  // The list Next / Previous walk through.
+  // For now it is all Aartis; later it can be a saved sequence.
+  List<Aarti> activeList = aartis;
+  String? activeSequenceName;
 
   @override
   void initState() {
@@ -1820,39 +1309,20 @@ class _HostRoomPageState
       final room = await supabase
           .from('rooms')
           .select()
-          .eq(
-        'room_code',
-        widget.roomCode,
-      )
-          .eq(
-        'is_active',
-        true,
-      )
+          .eq('room_code', widget.roomCode)
+          .eq('is_active', true)
           .maybeSingle();
 
       if (room == null) {
-        final prefs =
-        await SharedPreferences
-            .getInstance();
+        final prefs = await SharedPreferences.getInstance();
 
-        await prefs.remove(
-          activeRoomCodeKey,
-        );
-
-        await prefs.remove(
-          activeHostIdKey,
-        );
+        await prefs.remove(activeRoomCodeKey);
+        await prefs.remove(activeHostIdKey);
 
         if (!mounted) return;
 
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'This group is no longer active',
-            ),
-          ),
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This group is no longer active')),
         );
 
         Navigator.pop(context);
@@ -1862,8 +1332,7 @@ class _HostRoomPageState
       if (!mounted) return;
 
       setState(() {
-        currentAartiId =
-        room['current_aarti_id'];
+        currentAartiId = room['current_aarti_id'];
 
         isLoading = false;
       });
@@ -1874,14 +1343,8 @@ class _HostRoomPageState
         isLoading = false;
       });
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not load room: $e',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not load room: $e')),
       );
     }
   }
@@ -1890,9 +1353,7 @@ class _HostRoomPageState
   // CHANGE AARTI
   // ==========================================================
 
-  Future<void> changeAarti(
-      int newIndex,
-      ) async {
+  Future<void> changeAarti(int newIndex) async {
     if (isChangingAarti) {
       return;
     }
@@ -1902,8 +1363,7 @@ class _HostRoomPageState
     });
 
     try {
-      final newAarti =
-      aartis[newIndex];
+      final newAarti = activeList[newIndex];
 
       await syncAartiToRoom(
         roomCode: widget.roomCode,
@@ -1914,20 +1374,13 @@ class _HostRoomPageState
       if (!mounted) return;
 
       setState(() {
-        currentAartiId =
-            newAarti.id;
+        currentAartiId = newAarti.id;
       });
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not change Aarti: $e',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not change Aarti: $e')),
       );
     } finally {
       if (mounted) {
@@ -1942,39 +1395,171 @@ class _HostRoomPageState
   // OPEN CURRENT AARTI
   // ==========================================================
 
-  void openCurrentAarti() {
+  Future<void> openCurrentAarti() async {
     if (currentAartiId == null) {
       return;
     }
 
-    final index =
-    aartis.indexWhere(
-          (aarti) =>
-      aarti.id ==
-          currentAartiId,
+    final index = activeList.indexWhere(
+          (aarti) => aarti.id == currentAartiId,
     );
 
     if (index == -1) {
       return;
     }
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            AartiReader(
-              aartis: aartis,
-              currentIndex: index,
-              favoriteAartis: {},
-              onFavoriteChanged:
-                  (_) async {},
-              activeRoomCode:
-              widget.roomCode,
-              activeHostId:
-              widget.hostId,
-            ),
+        builder: (context) => AartiReader(
+          aartis: activeList,
+          currentIndex: index,
+          favoriteAartis: {},
+          onFavoriteChanged: (_) async {},
+          activeRoomCode: widget.roomCode,
+          activeHostId: widget.hostId,
+        ),
       ),
     );
+
+    if (!mounted) return;
+    await loadRoom();
+  }
+
+  // ==========================================================
+  // START A SEQUENCE
+  // ==========================================================
+
+  Future<List<AartiSequence>> loadSavedSequences() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final saved = prefs.getStringList(aartiSequencesKey) ?? [];
+
+    final loaded = <AartiSequence>[];
+
+    for (final item in saved) {
+      try {
+        loaded.add(AartiSequence.fromJson(jsonDecode(item)));
+      } catch (_) {}
+    }
+
+    return loaded;
+  }
+
+  Future<void> chooseSequence() async {
+    if (isChangingAarti) return;
+
+    final saved = await loadSavedSequences();
+
+    if (!mounted) return;
+
+    if (saved.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No sequences yet. Create one in My Aarti Sequences.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    // -1 = all Aartis, 0 or more = index of a saved sequence
+    final choice = await showModalBottomSheet<int>(
+      context: context,
+      builder: (context) {
+        return SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              const Text(
+                'Start a Sequence',
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 10),
+              ListTile(
+                leading: const CircleAvatar(child: Icon(Icons.library_music)),
+                title: const Text('All Aartis'),
+                subtitle: const Text('Normal order'),
+                onTap: () => Navigator.pop(context, -1),
+              ),
+              for (int i = 0; i < saved.length; i++)
+                ListTile(
+                  leading: const CircleAvatar(child: Icon(Icons.playlist_play)),
+                  title: Text(saved[i].name),
+                  subtitle: Text('${saved[i].aartiIds.length} Aartis'),
+                  onTap: () => Navigator.pop(context, i),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (choice == null) return;
+
+    // Back to the normal full list. Members need no update.
+    if (choice == -1) {
+      setState(() {
+        activeList = aartis;
+        activeSequenceName = null;
+      });
+      return;
+    }
+
+    final sequence = saved[choice];
+
+    // Build the list in the sequence's order, skipping unknown ids.
+    final newList = <Aarti>[];
+
+    for (final id in sequence.aartiIds) {
+      for (final aarti in aartis) {
+        if (aarti.id == id) {
+          newList.add(aarti);
+          break;
+        }
+      }
+    }
+
+    if (newList.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This sequence has no valid Aartis.')),
+      );
+      return;
+    }
+
+    setState(() {
+      isChangingAarti = true;
+    });
+
+    try {
+      // Jump members to the first Aarti of the sequence.
+      await syncAartiToRoom(
+        roomCode: widget.roomCode,
+        hostId: widget.hostId,
+        aartiId: newList.first.id,
+      );
+
+      if (!mounted) return;
+
+      setState(() {
+        activeList = newList;
+        activeSequenceName = sequence.name;
+        currentAartiId = newList.first.id;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not start sequence: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          isChangingAarti = false;
+        });
+      }
+    }
   }
 
   // ==========================================================
@@ -1982,49 +1567,28 @@ class _HostRoomPageState
   // ==========================================================
 
   Future<void> dismissGroup() async {
-    final shouldDismiss =
-    await showDialog<bool>(
+    final shouldDismiss = await showDialog<bool>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title:
-          const Text(
-            'Dismiss Group?',
-          ),
-          content:
-          const Text(
+          title: const Text('Dismiss Group?'),
+          content: const Text(
             'This will end the current Group Aarti room. '
                 'Members will no longer be able to use this room.',
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(
-                  context,
-                  false,
-                );
+                Navigator.pop(context, false);
               },
-              child:
-              const Text(
-                'Cancel',
-              ),
+              child: const Text('Cancel'),
             ),
             FilledButton(
-              style:
-              FilledButton.styleFrom(
-                backgroundColor:
-                Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () {
-                Navigator.pop(
-                  context,
-                  true,
-                );
+                Navigator.pop(context, true);
               },
-              child:
-              const Text(
-                'Dismiss Group',
-              ),
+              child: const Text('Dismiss Group'),
             ),
           ],
         );
@@ -2040,10 +1604,7 @@ class _HostRoomPageState
     });
 
     try {
-      // ======================================================
-      // SOFT DELETE
-      // ======================================================
-
+      // Mark the room inactive so members are told the group ended.
       await supabase
           .from('rooms')
           .update({'is_active': false})
@@ -2064,17 +1625,10 @@ class _HostRoomPageState
       // CLEAR LOCAL ROOM
       // ======================================================
 
-      final prefs =
-      await SharedPreferences
-          .getInstance();
+      final prefs = await SharedPreferences.getInstance();
 
-      await prefs.remove(
-        activeRoomCodeKey,
-      );
-
-      await prefs.remove(
-        activeHostIdKey,
-      );
+      await prefs.remove(activeRoomCodeKey);
+      await prefs.remove(activeHostIdKey);
 
       if (!mounted) return;
 
@@ -2082,14 +1636,8 @@ class _HostRoomPageState
     } catch (e) {
       if (!mounted) return;
 
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not dismiss group: $e',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not dismiss group: $e')),
       );
     } finally {
       if (mounted) {
@@ -2109,16 +1657,11 @@ class _HostRoomPageState
       return 0;
     }
 
-    final index =
-    aartis.indexWhere(
-          (aarti) =>
-      aarti.id ==
-          currentAartiId,
+    final index = activeList.indexWhere(
+          (aarti) => aarti.id == currentAartiId,
     );
 
-    return index == -1
-        ? 0
-        : index;
+    return index == -1 ? 0 : index;
   }
 
   // ==========================================================
@@ -2129,285 +1672,148 @@ class _HostRoomPageState
   Widget build(BuildContext context) {
     if (isLoading) {
       return Scaffold(
-        appBar: AppBar(
-          title:
-          const Text('Host Room'),
-        ),
-        body:
-        const Center(
-          child:
-          CircularProgressIndicator(),
-        ),
+        appBar: AppBar(title: const Text('Host Room')),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
-    final currentAarti =
-    aartis[currentIndex];
+    final currentAarti = activeList[currentIndex];
 
     return Scaffold(
-      appBar: AppBar(
-        title:
-        const Text('Host Room'),
-      ),
+      appBar: AppBar(title: const Text('Host Room')),
       body: ListView(
-        padding:
-        const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20),
         children: [
-          const Icon(
-            Icons.groups,
-            size: 70,
-            color: Colors.orange,
-          ),
-
-          const SizedBox(
-            height: 15,
-          ),
-
+          const Icon(Icons.groups, size: 70, color: Colors.orange),
+          const SizedBox(height: 15),
           const Text(
             'Group Aarti Active',
-            textAlign:
-            TextAlign.center,
-            style:
-            TextStyle(
-              fontSize: 26,
-              fontWeight:
-              FontWeight.bold,
-            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
           ),
-
-          const SizedBox(
-            height: 20,
-          ),
-
+          const SizedBox(height: 20),
           const Text(
             'Room Code',
-            textAlign:
-            TextAlign.center,
-            style:
-            TextStyle(
-              color: Colors.grey,
-              fontSize: 16,
-            ),
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.grey, fontSize: 16),
           ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
+          const SizedBox(height: 8),
           Container(
-            padding:
-            const EdgeInsets
-                .symmetric(
-              vertical: 16,
-              horizontal: 20,
-            ),
-            decoration:
-            BoxDecoration(
-              borderRadius:
-              BorderRadius.circular(
-                15,
-              ),
-              border:
-              Border.all(
-                color: Colors.orange,
-                width: 2,
-              ),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 20),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.orange, width: 2),
             ),
             child: Row(
-              mainAxisAlignment:
-              MainAxisAlignment
-                  .center,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
                   widget.roomCode,
-                  style:
-                  const TextStyle(
+                  style: const TextStyle(
                     fontSize: 32,
-                    fontWeight:
-                    FontWeight.bold,
+                    fontWeight: FontWeight.bold,
                     letterSpacing: 5,
                   ),
                 ),
-
-                const SizedBox(
-                  width: 10,
-                ),
-
+                const SizedBox(width: 10),
                 IconButton(
                   onPressed: () {
-                    Clipboard.setData(
-                      ClipboardData(
-                        text:
-                        widget.roomCode,
-                      ),
-                    );
+                    Clipboard.setData(ClipboardData(text: widget.roomCode));
 
-                    ScaffoldMessenger
-                        .of(
-                      context,
-                    ).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Room code copied',
-                        ),
-                      ),
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Room code copied')),
                     );
                   },
-                  icon:
-                  const Icon(
-                    Icons.copy,
-                  ),
+                  icon: const Icon(Icons.copy),
                 ),
               ],
             ),
           ),
-
-          const SizedBox(
-            height: 30,
-          ),
-
+          const SizedBox(height: 30),
           Card(
             child: Padding(
-              padding:
-              const EdgeInsets.all(
-                18,
-              ),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 children: [
                   const Text(
                     'Current Aarti',
-                    style:
-                    TextStyle(
-                      color:
-                      Colors.grey,
-                    ),
+                    style: TextStyle(color: Colors.grey),
                   ),
-
-                  const SizedBox(
-                    height: 8,
-                  ),
-
+                  const SizedBox(height: 8),
                   Text(
                     currentAarti.name,
-                    textAlign:
-                    TextAlign.center,
-                    style:
-                    const TextStyle(
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
                       fontSize: 22,
-                      fontWeight:
-                      FontWeight.bold,
+                      fontWeight: FontWeight.bold,
                     ),
                   ),
-
-                  const SizedBox(
-                    height: 15,
-                  ),
-
+                  const SizedBox(height: 15),
                   SizedBox(
-                    width:
-                    double.infinity,
-                    child:
-                    ElevatedButton
-                        .icon(
-                      onPressed:
-                      openCurrentAarti,
-                      icon:
-                      const Icon(
-                        Icons.menu_book,
-                      ),
-                      label:
-                      const Text(
-                        'Open Current Aarti',
-                      ),
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: openCurrentAarti,
+                      icon: const Icon(Icons.menu_book),
+                      label: const Text('Open Current Aarti'),
                     ),
                   ),
                 ],
               ),
             ),
           ),
-
-          const SizedBox(
-            height: 20,
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: isChangingAarti ? null : chooseSequence,
+            icon: const Icon(Icons.playlist_play),
+            label: Text(
+              activeSequenceName == null
+                  ? 'Start a Sequence'
+                  : 'Sequence: $activeSequenceName (change)',
+            ),
           ),
-
+          const SizedBox(height: 8),
+          Text(
+            'Aarti ${currentIndex + 1} of ${activeList.length}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Colors.grey),
+          ),
+          const SizedBox(height: 12),
           Row(
             children: [
               Expanded(
-                child:
-                OutlinedButton
-                    .icon(
-                  onPressed:
-                  currentIndex >
-                      0 &&
-                      !isChangingAarti
+                child: OutlinedButton.icon(
+                  onPressed: currentIndex > 0 && !isChangingAarti
                       ? () {
-                    changeAarti(
-                      currentIndex -
-                          1,
-                    );
+                    changeAarti(currentIndex - 1);
                   }
                       : null,
-                  icon:
-                  const Icon(
-                    Icons.arrow_back,
-                  ),
-                  label:
-                  const Text(
-                    'Previous',
-                  ),
+                  icon: const Icon(Icons.arrow_back),
+                  label: const Text('Previous'),
                 ),
               ),
-
-              const SizedBox(
-                width: 12,
-              ),
-
+              const SizedBox(width: 12),
               Expanded(
-                child:
-                ElevatedButton
-                    .icon(
+                child: ElevatedButton.icon(
                   onPressed:
-                  currentIndex <
-                      aartis.length -
-                          1 &&
-                      !isChangingAarti
+                  currentIndex < activeList.length - 1 && !isChangingAarti
                       ? () {
-                    changeAarti(
-                      currentIndex +
-                          1,
-                    );
+                    changeAarti(currentIndex + 1);
                   }
                       : null,
-                  icon:
-                  const Icon(
-                    Icons.arrow_forward,
-                  ),
-                  label:
-                  const Text(
-                    'Next',
-                  ),
+                  icon: const Icon(Icons.arrow_forward),
+                  label: const Text('Next'),
                 ),
               ),
             ],
           ),
-
-          const SizedBox(
-            height: 30,
-          ),
-
+          const SizedBox(height: 30),
           const Card(
             child: Padding(
-              padding:
-              EdgeInsets.all(16),
+              padding: EdgeInsets.all(16),
               child: Row(
                 children: [
-                  Icon(
-                    Icons
-                        .admin_panel_settings,
-                  ),
-                  SizedBox(
-                    width: 12,
-                  ),
+                  Icon(Icons.admin_panel_settings),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Text(
                       'You are the Host.\n'
@@ -2418,53 +1824,27 @@ class _HostRoomPageState
               ),
             ),
           ),
-
-          const SizedBox(
-            height: 30,
-          ),
-
+          const SizedBox(height: 30),
           SizedBox(
-            width:
-            double.infinity,
+            width: double.infinity,
             height: 52,
-            child:
-            OutlinedButton.icon(
-              style:
-              OutlinedButton.styleFrom(
-                foregroundColor:
-                Colors.red,
-                side:
-                const BorderSide(
-                  color: Colors.red,
-                ),
+            child: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Colors.red,
+                side: const BorderSide(color: Colors.red),
               ),
-              onPressed:
-              isDismissing
-                  ? null
-                  : dismissGroup,
+              onPressed: isDismissing ? null : dismissGroup,
               icon: isDismissing
                   ? const SizedBox(
                 width: 18,
                 height: 18,
-                child:
-                CircularProgressIndicator(
-                  strokeWidth: 2,
-                ),
+                child: CircularProgressIndicator(strokeWidth: 2),
               )
-                  : const Icon(
-                Icons.group_off,
-              ),
-              label: Text(
-                isDismissing
-                    ? 'Dismissing...'
-                    : 'Dismiss Group',
-              ),
+                  : const Icon(Icons.group_off),
+              label: Text(isDismissing ? 'Dismissing...' : 'Dismiss Group'),
             ),
           ),
-
-          const SizedBox(
-            height: 20,
-          ),
+          const SizedBox(height: 20),
         ],
       ),
     );
@@ -2476,9 +1856,7 @@ class _HostRoomPageState
 // ============================================================
 
 class JoinRoomPage extends StatefulWidget {
-  const JoinRoomPage({
-    super.key,
-  });
+  const JoinRoomPage({super.key});
 
   @override
   State<JoinRoomPage> createState() => _JoinRoomPageState();
@@ -2490,15 +1868,11 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
   bool isJoining = false;
 
   Future<void> joinRoom() async {
-    final roomCode = roomController.text
-        .trim()
-        .toUpperCase();
+    final roomCode = roomController.text.trim().toUpperCase();
 
     if (roomCode.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Enter a room code'),
-        ),
+        const SnackBar(content: Text('Enter a room code')),
       );
 
       return;
@@ -2512,41 +1886,22 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
       final room = await supabase
           .from('rooms')
           .select()
-          .eq(
-        'room_code',
-        roomCode,
-      )
-          .eq(
-        'is_active',
-        true,
-      )
+          .eq('room_code', roomCode)
+          .eq('is_active', true)
           .maybeSingle();
 
       if (!mounted) return;
 
       if (room == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Room not found or group has ended',
-            ),
-          ),
+          const SnackBar(content: Text('Room not found or group has ended')),
         );
 
         return;
       }
 
-      // ======================================================
-      // ROOM FOUND
-      // ======================================================
-
       final hostId = room['host_id'] as String;
-      final currentAartiId =
-      room['current_aarti_id'] as String;
-
-      // ======================================================
-      // OPEN MEMBER ROOM
-      // ======================================================
+      final currentAartiId = room['current_aarti_id'] as String;
 
       Navigator.pushReplacement(
         context,
@@ -2562,11 +1917,7 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            'Could not join room: $e',
-          ),
-        ),
+        SnackBar(content: Text('Could not join room: $e')),
       );
     } finally {
       if (mounted) {
@@ -2586,32 +1937,19 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Join Room'),
-      ),
+      appBar: AppBar(title: const Text('Join Room')),
       body: Padding(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.login,
-              size: 80,
-              color: Colors.orange,
-            ),
-
+            const Icon(Icons.login, size: 80, color: Colors.orange),
             const SizedBox(height: 25),
-
             const Text(
               'Join Group Aarti',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
             ),
-
             const SizedBox(height: 25),
-
             TextField(
               controller: roomController,
               textCapitalization: TextCapitalization.characters,
@@ -2619,38 +1957,25 @@ class _JoinRoomPageState extends State<JoinRoomPage> {
                 labelText: 'Room Code',
                 hintText: 'Example: BUDWF',
                 border: OutlineInputBorder(),
-                prefixIcon: Icon(
-                  Icons.meeting_room,
-                ),
+                prefixIcon: Icon(Icons.meeting_room),
               ),
             ),
-
             const SizedBox(height: 20),
-
             SizedBox(
               width: double.infinity,
               height: 55,
               child: ElevatedButton.icon(
-                onPressed:
-                isJoining ? null : joinRoom,
+                onPressed: isJoining ? null : joinRoom,
                 icon: isJoining
                     ? const SizedBox(
                   width: 20,
                   height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
+                  child: CircularProgressIndicator(strokeWidth: 2),
                 )
-                    : const Icon(
-                  Icons.login,
-                ),
+                    : const Icon(Icons.login),
                 label: Text(
-                  isJoining
-                      ? 'Joining...'
-                      : 'Join Room',
-                  style: const TextStyle(
-                    fontSize: 18,
-                  ),
+                  isJoining ? 'Joining...' : 'Join Room',
+                  style: const TextStyle(fontSize: 18),
                 ),
               ),
             ),
@@ -2678,8 +2003,7 @@ class MemberRoomPage extends StatefulWidget {
   });
 
   @override
-  State<MemberRoomPage> createState() =>
-      _MemberRoomPageState();
+  State<MemberRoomPage> createState() => _MemberRoomPageState();
 }
 
 class _MemberRoomPageState extends State<MemberRoomPage> {
@@ -2717,24 +2041,20 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
           return;
         }
 
-        final newAartiId =
-        newRecord['current_aarti_id'] as String?;
+        final newAartiId = newRecord['current_aarti_id'] as String?;
 
-        final isActive =
-        newRecord['is_active'] as bool?;
+        final isActive = newRecord['is_active'] as bool?;
 
-        // ======================================================
+        // ==================================================
         // GROUP ENDED
-        // ======================================================
+        // ==================================================
 
         if (isActive == false) {
           if (!mounted) return;
 
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text(
-                'The host has ended the Group Aarti.',
-              ),
+              content: Text('The host has ended the Group Aarti.'),
             ),
           );
 
@@ -2742,12 +2062,11 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
           return;
         }
 
-        // ======================================================
+        // ==================================================
         // AARTI CHANGED
-        // ======================================================
+        // ==================================================
 
-        if (newAartiId != null &&
-            newAartiId != currentAartiId) {
+        if (newAartiId != null && newAartiId != currentAartiId) {
           if (!mounted) return;
 
           setState(() {
@@ -2760,19 +2079,14 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
       if (!mounted) return;
 
       setState(() {
-        isConnected =
-            status == RealtimeSubscribeStatus.subscribed;
+        isConnected = status == RealtimeSubscribeStatus.subscribed;
       });
 
       if (error != null) {
-        debugPrint(
-          'Realtime error: $error',
-        );
+        debugPrint('Realtime error: $error');
       }
 
-      debugPrint(
-        'Member room realtime status: $status',
-      );
+      debugPrint('Member room realtime status: $status');
     });
   }
 
@@ -2782,9 +2096,7 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
 
   Aarti? get currentAarti {
     try {
-      return aartis.firstWhere(
-            (aarti) => aarti.id == currentAartiId,
-      );
+      return aartis.firstWhere((aarti) => aarti.id == currentAartiId);
     } catch (_) {
       return null;
     }
@@ -2812,24 +2124,15 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
     final aarti = currentAarti;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'Member Room',
-        ),
-      ),
+      appBar: AppBar(title: const Text('Member Room')),
       body: aarti == null
-          ? const Center(
-        child: Text(
-          'Aarti not found',
-        ),
-      )
+          ? const Center(child: Text('Aarti not found'))
           : ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          // ==================================================
+          // ================================================
           // CONNECTION STATUS
-          // ==================================================
-
+          // ================================================
           Container(
             padding: const EdgeInsets.symmetric(
               horizontal: 15,
@@ -2837,62 +2140,40 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
             ),
             decoration: BoxDecoration(
               color: isConnected
-                  ? Colors.green.withOpacity(0.12)
-                  : Colors.orange.withOpacity(0.12),
-              borderRadius:
-              BorderRadius.circular(12),
+                  ? Colors.green.withValues(alpha: 0.12)
+                  : Colors.orange.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
               children: [
                 Icon(
-                  isConnected
-                      ? Icons.wifi
-                      : Icons.sync,
-                  color: isConnected
-                      ? Colors.green
-                      : Colors.orange,
+                  isConnected ? Icons.wifi : Icons.sync,
+                  color: isConnected ? Colors.green : Colors.orange,
                 ),
-
-                const SizedBox(
-                  width: 10,
-                ),
-
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     isConnected
                         ? 'Connected to Host'
                         : 'Connecting to Host...',
-                    style: const TextStyle(
-                      fontWeight:
-                      FontWeight.w600,
-                    ),
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
             ),
           ),
 
-          const SizedBox(
-            height: 20,
-          ),
+          const SizedBox(height: 20),
 
-          // ==================================================
+          // ================================================
           // ROOM CODE
-          // ==================================================
-
+          // ================================================
           const Text(
             'Room Code',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 15,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 15),
           ),
-
-          const SizedBox(
-            height: 5,
-          ),
-
+          const SizedBox(height: 5),
           Text(
             widget.roomCode,
             textAlign: TextAlign.center,
@@ -2903,27 +2184,17 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
             ),
           ),
 
-          const SizedBox(
-            height: 30,
-          ),
+          const SizedBox(height: 30),
 
-          // ==================================================
+          // ================================================
           // CURRENT AARTI
-          // ==================================================
-
+          // ================================================
           const Text(
             'Now Playing',
             textAlign: TextAlign.center,
-            style: TextStyle(
-              color: Colors.grey,
-              fontSize: 16,
-            ),
+            style: TextStyle(color: Colors.grey, fontSize: 16),
           ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
+          const SizedBox(height: 8),
           Text(
             aarti.name,
             textAlign: TextAlign.center,
@@ -2932,70 +2203,51 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
               fontWeight: FontWeight.bold,
             ),
           ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 14,
-              vertical: 7,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.orange
-                  .withOpacity(0.12),
-              borderRadius:
-              BorderRadius.circular(20),
-            ),
-            child: Text(
-              aarti.category,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.orange,
-                fontWeight:
-                FontWeight.w600,
+          const SizedBox(height: 8),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 7,
               ),
-            ),
-          ),
-
-          const SizedBox(
-            height: 25,
-          ),
-
-          // ==================================================
-          // LYRICS
-          // ==================================================
-
-          Card(
-            child: Padding(
-              padding:
-              const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.orange.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(20),
+              ),
               child: Text(
-                aarti.lyrics,
+                aarti.category,
+                textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 18,
-                  height: 1.6,
+                  color: Colors.orange,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),
           ),
 
-          const SizedBox(
-            height: 20,
+          const SizedBox(height: 25),
+
+          // ================================================
+          // LYRICS
+          // ================================================
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                aarti.lyrics,
+                style: const TextStyle(fontSize: 18, height: 1.6),
+              ),
+            ),
           ),
 
-          // ==================================================
-          // READ ONLY MESSAGE
-          // ==================================================
+          const SizedBox(height: 20),
 
           const Center(
             child: Text(
               'Aarti is controlled by the host',
               style: TextStyle(
                 color: Colors.grey,
-                fontStyle:
-                FontStyle.italic,
+                fontStyle: FontStyle.italic,
               ),
             ),
           ),
@@ -3005,18 +2257,14 @@ class _MemberRoomPageState extends State<MemberRoomPage> {
   }
 }
 
-
 // ============================================================
 // SEQUENCE LIST PAGE
 // ============================================================
 
-class SequenceListPage
-    extends StatefulWidget {
+class SequenceListPage extends StatefulWidget {
   final List<AartiSequence> sequences;
 
-  final Future<void> Function(
-      List<AartiSequence>,
-      ) onSequencesChanged;
+  final Future<void> Function(List<AartiSequence>) onSequencesChanged;
 
   const SequenceListPage({
     super.key,
@@ -3025,31 +2273,23 @@ class SequenceListPage
   });
 
   @override
-  State<SequenceListPage> createState() =>
-      _SequenceListPageState();
+  State<SequenceListPage> createState() => _SequenceListPageState();
 }
 
-class _SequenceListPageState
-    extends State<SequenceListPage> {
+class _SequenceListPageState extends State<SequenceListPage> {
   late List<AartiSequence> sequences;
 
   @override
   void initState() {
     super.initState();
 
-    sequences =
-        List.from(widget.sequences);
+    sequences = List.from(widget.sequences);
   }
 
   Future<void> createSequence() async {
-    final result =
-    await Navigator.push<
-        AartiSequence>(
+    final result = await Navigator.push<AartiSequence>(
       context,
-      MaterialPageRoute(
-        builder: (context) =>
-        const CreateSequencePage(),
-      ),
+      MaterialPageRoute(builder: (context) => const CreateSequencePage()),
     );
 
     if (result == null) {
@@ -3060,23 +2300,14 @@ class _SequenceListPageState
       sequences.add(result);
     });
 
-    await widget.onSequencesChanged(
-      sequences,
-    );
+    await widget.onSequencesChanged(sequences);
   }
 
-  Future<void> editSequence(
-      int index,
-      ) async {
-    final result =
-    await Navigator.push<
-        AartiSequence>(
+  Future<void> editSequence(int index) async {
+    final result = await Navigator.push<AartiSequence>(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            EditSequencePage(
-              sequence: sequences[index],
-            ),
+        builder: (context) => EditSequencePage(sequence: sequences[index]),
       ),
     );
 
@@ -3088,50 +2319,30 @@ class _SequenceListPageState
       sequences[index] = result;
     });
 
-    await widget.onSequencesChanged(
-      sequences,
-    );
+    await widget.onSequencesChanged(sequences);
   }
 
-  Future<void> deleteSequence(
-      int index,
-      ) async {
-    final shouldDelete =
-    await showDialog<bool>(
+  Future<void> deleteSequence(int index) async {
+    final shouldDelete = await showDialog<bool>(
       context: context,
-      builder: (context) =>
-          AlertDialog(
-            title: const Text(
-              'Delete Sequence?',
-            ),
-            content: Text(
-              "Delete '${sequences[index].name}'?",
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(
-                    context,
-                    false,
-                  );
-                },
-                child: const Text(
-                  'Cancel',
-                ),
-              ),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(
-                    context,
-                    true,
-                  );
-                },
-                child: const Text(
-                  'Delete',
-                ),
-              ),
-            ],
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Sequence?'),
+        content: Text("Delete '${sequences[index].name}'?"),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context, false);
+            },
+            child: const Text('Cancel'),
           ),
+          FilledButton(
+            onPressed: () {
+              Navigator.pop(context, true);
+            },
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
     );
 
     if (shouldDelete != true) {
@@ -3142,99 +2353,55 @@ class _SequenceListPageState
       sequences.removeAt(index);
     });
 
-    await widget.onSequencesChanged(
-      sequences,
-    );
+    await widget.onSequencesChanged(sequences);
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(
-          'My Aarti Sequences',
-        ),
-      ),
-      floatingActionButton:
-      FloatingActionButton.extended(
-        onPressed:
-        createSequence,
-        icon:
-        const Icon(Icons.add),
-        label:
-        const Text('Create'),
+      appBar: AppBar(title: const Text('My Aarti Sequences')),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: createSequence,
+        icon: const Icon(Icons.add),
+        label: const Text('Create'),
       ),
       body: sequences.isEmpty
           ? const Center(
         child: Text(
           'No Aarti sequences yet.\n\n'
               'Create one for your Wadi Aarti order.',
-          textAlign:
-          TextAlign.center,
-          style:
-          TextStyle(
-            fontSize: 17,
-          ),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 17),
         ),
       )
           : ListView.builder(
-        padding:
-        const EdgeInsets.all(12),
-        itemCount:
-        sequences.length,
-        itemBuilder:
-            (context, index) {
-          final sequence =
-          sequences[index];
+        padding: const EdgeInsets.all(12),
+        itemCount: sequences.length,
+        itemBuilder: (context, index) {
+          final sequence = sequences[index];
 
           return Card(
-            margin:
-            const EdgeInsets.only(
-              bottom: 12,
-            ),
+            margin: const EdgeInsets.only(bottom: 12),
             child: ListTile(
-              leading:
-              CircleAvatar(
-                child: Text(
-                  '${index + 1}',
-                ),
-              ),
+              leading: CircleAvatar(child: Text('${index + 1}')),
               title: Text(
                 sequence.name,
-                style:
-                const TextStyle(
-                  fontWeight:
-                  FontWeight.bold,
-                ),
+                style: const TextStyle(fontWeight: FontWeight.bold),
               ),
-              subtitle: Text(
-                '${sequence.aartiIds.length} Aartis',
-              ),
+              subtitle: Text('${sequence.aartiIds.length} Aartis'),
               trailing: Row(
-                mainAxisSize:
-                MainAxisSize.min,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   IconButton(
-                    icon:
-                    const Icon(
-                      Icons.edit,
-                    ),
+                    icon: const Icon(Icons.edit),
                     onPressed: () {
-                      editSequence(
-                        index,
-                      );
+                      editSequence(index);
                     },
                   ),
                   IconButton(
-                    icon:
-                    const Icon(
-                      Icons
-                          .delete_outline,
-                    ),
+                    icon: const Icon(Icons.delete_outline),
                     onPressed: () {
-                      deleteSequence(
-                        index,
-                      );
+                      deleteSequence(index);
                     },
                   ),
                 ],
@@ -3251,21 +2418,15 @@ class _SequenceListPageState
 // CREATE SEQUENCE PAGE
 // ============================================================
 
-class CreateSequencePage
-    extends StatefulWidget {
-  const CreateSequencePage({
-    super.key,
-  });
+class CreateSequencePage extends StatefulWidget {
+  const CreateSequencePage({super.key});
 
   @override
-  State<CreateSequencePage> createState() =>
-      _CreateSequencePageState();
+  State<CreateSequencePage> createState() => _CreateSequencePageState();
 }
 
-class _CreateSequencePageState
-    extends State<CreateSequencePage> {
-  final nameController =
-  TextEditingController();
+class _CreateSequencePageState extends State<CreateSequencePage> {
+  final nameController = TextEditingController();
 
   List<String> orderedAartiIds = [];
 
@@ -3280,13 +2441,8 @@ class _CreateSequencePageState
   }
 
   void addAarti() {
-    final available = aartis
-        .where(
-          (aarti) =>
-      !orderedAartiIds
-          .contains(aarti.id),
-    )
-        .toList();
+    final available =
+    aartis.where((aarti) => !orderedAartiIds.contains(aarti.id)).toList();
 
     if (available.isEmpty) {
       return;
@@ -3297,45 +2453,24 @@ class _CreateSequencePageState
       builder: (context) {
         return SafeArea(
           child: ListView(
-            padding:
-            const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             children: [
               const Text(
                 'Add Aarti',
-                style:
-                TextStyle(
-                  fontSize: 22,
-                  fontWeight:
-                  FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
-
-              const SizedBox(
-                height: 10,
-              ),
-
-              for (final aarti
-              in available)
+              const SizedBox(height: 10),
+              for (final aarti in available)
                 ListTile(
-                  leading:
-                  const CircleAvatar(
-                    child: Icon(
-                      Icons.music_note,
-                    ),
-                  ),
-                  title:
-                  Text(aarti.name),
-                  subtitle:
-                  Text(aarti.category),
+                  leading: const CircleAvatar(child: Icon(Icons.music_note)),
+                  title: Text(aarti.name),
+                  subtitle: Text(aarti.category),
                   onTap: () {
                     setState(() {
-                      orderedAartiIds
-                          .add(aarti.id);
+                      orderedAartiIds.add(aarti.id);
                     });
 
-                    Navigator.pop(
-                      context,
-                    );
+                    Navigator.pop(context);
                   },
                 ),
             ],
@@ -3346,32 +2481,19 @@ class _CreateSequencePageState
   }
 
   void saveSequence() {
-    final name =
-    nameController.text.trim();
+    final name = nameController.text.trim();
 
     if (name.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Enter a sequence name',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Enter a sequence name')),
       );
 
       return;
     }
 
     if (orderedAartiIds.isEmpty) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Add at least one Aarti',
-          ),
-        ),
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Add at least one Aarti')),
       );
 
       return;
@@ -3381,10 +2503,7 @@ class _CreateSequencePageState
       context,
       AartiSequence(
         name: name,
-        aartiIds:
-        List<String>.from(
-          orderedAartiIds,
-        ),
+        aartiIds: List<String>.from(orderedAartiIds),
       ),
     );
   }
@@ -3398,178 +2517,81 @@ class _CreateSequencePageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title:
-        const Text(
-          'Create Sequence',
-        ),
-      ),
+      appBar: AppBar(title: const Text('Create Sequence')),
       body: Column(
         children: [
           Padding(
-            padding:
-            const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             child: TextField(
-              controller:
-              nameController,
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Sequence Name',
-                hintText:
-                'Example: Wadi Aarti',
-                border:
-                OutlineInputBorder(),
+              controller: nameController,
+              decoration: const InputDecoration(
+                labelText: 'Sequence Name',
+                hintText: 'Example: Wadi Aarti',
+                border: OutlineInputBorder(),
               ),
             ),
           ),
-
           const Padding(
-            padding:
-            EdgeInsets.symmetric(
-              horizontal: 16,
-            ),
+            padding: EdgeInsets.symmetric(horizontal: 16),
             child: Align(
-              alignment:
-              Alignment.centerLeft,
+              alignment: Alignment.centerLeft,
               child: Text(
                 'Aarti Order',
-                style:
-                TextStyle(
-                  fontSize: 18,
-                  fontWeight:
-                  FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
               ),
             ),
           ),
-
-          const SizedBox(
-            height: 8,
-          ),
-
+          const SizedBox(height: 8),
           Expanded(
-            child:
-            orderedAartiIds.isEmpty
-                ? const Center(
-              child: Text(
-                'No Aartis added',
-              ),
-            )
-                : ReorderableListView
-                .builder(
-              padding:
-              const EdgeInsets
-                  .all(
-                16,
-              ),
-              itemCount:
-              orderedAartiIds
-                  .length,
-              onReorder:
-                  (oldIndex,
-                  newIndex) {
+            child: orderedAartiIds.isEmpty
+                ? const Center(child: Text('No Aartis added'))
+                : ReorderableListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: orderedAartiIds.length,
+              onReorder: (oldIndex, newIndex) {
                 setState(() {
-                  if (newIndex >
-                      oldIndex) {
+                  if (newIndex > oldIndex) {
                     newIndex--;
                   }
 
-                  final item =
-                  orderedAartiIds
-                      .removeAt(
-                    oldIndex,
-                  );
+                  final item = orderedAartiIds.removeAt(oldIndex);
 
-                  orderedAartiIds
-                      .insert(
-                    newIndex,
-                    item,
-                  );
+                  orderedAartiIds.insert(newIndex, item);
                 });
               },
-              itemBuilder:
-                  (context,
-                  index) {
-                final aarti =
-                getAarti(
-                  orderedAartiIds[
-                  index],
-                );
+              itemBuilder: (context, index) {
+                final aarti = getAarti(orderedAartiIds[index]);
 
                 return Card(
-                  key: ValueKey(
-                    orderedAartiIds[
-                    index],
-                  ),
-                  child:
-                  ListTile(
-                    leading:
-                    CircleAvatar(
-                      child:
-                      Text(
-                        '${index + 1}',
-                      ),
-                    ),
-                    title: Text(
-                      aarti?.name ??
-                          'Unknown Aarti',
-                    ),
-                    subtitle:
-                    Text(
-                      aarti?.category ??
-                          '',
-                    ),
-                    trailing:
-                    const Icon(
-                      Icons
-                          .drag_handle,
-                    ),
+                  key: ValueKey(orderedAartiIds[index]),
+                  child: ListTile(
+                    leading: CircleAvatar(child: Text('${index + 1}')),
+                    title: Text(aarti?.name ?? 'Unknown Aarti'),
+                    subtitle: Text(aarti?.category ?? ''),
+                    trailing: const Icon(Icons.drag_handle),
                   ),
                 );
               },
             ),
           ),
-
           SafeArea(
             child: Padding(
-              padding:
-              const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Expanded(
-                    child:
-                    OutlinedButton.icon(
-                      onPressed:
-                      addAarti,
-                      icon:
-                      const Icon(
-                        Icons.add,
-                      ),
-                      label:
-                      const Text(
-                        'Add Aarti',
-                      ),
+                    child: OutlinedButton.icon(
+                      onPressed: addAarti,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Aarti'),
                     ),
                   ),
-
-                  const SizedBox(
-                    width: 12,
-                  ),
-
+                  const SizedBox(width: 12),
                   Expanded(
-                    child:
-                    ElevatedButton.icon(
-                      onPressed:
-                      saveSequence,
-                      icon:
-                      const Icon(
-                        Icons.save,
-                      ),
-                      label:
-                      const Text(
-                        'Save',
-                      ),
+                    child: ElevatedButton.icon(
+                      onPressed: saveSequence,
+                      icon: const Icon(Icons.save),
+                      label: const Text('Save'),
                     ),
                   ),
                 ],
@@ -3586,41 +2608,27 @@ class _CreateSequencePageState
 // EDIT SEQUENCE PAGE
 // ============================================================
 
-class EditSequencePage
-    extends StatefulWidget {
+class EditSequencePage extends StatefulWidget {
   final AartiSequence sequence;
 
-  const EditSequencePage({
-    super.key,
-    required this.sequence,
-  });
+  const EditSequencePage({super.key, required this.sequence});
 
   @override
-  State<EditSequencePage> createState() =>
-      _EditSequencePageState();
+  State<EditSequencePage> createState() => _EditSequencePageState();
 }
 
-class _EditSequencePageState
-    extends State<EditSequencePage> {
-  late TextEditingController
-  nameController;
+class _EditSequencePageState extends State<EditSequencePage> {
+  late TextEditingController nameController;
 
-  late List<String>
-  orderedAartiIds;
+  late List<String> orderedAartiIds;
 
   @override
   void initState() {
     super.initState();
 
-    nameController =
-        TextEditingController(
-          text: widget.sequence.name,
-        );
+    nameController = TextEditingController(text: widget.sequence.name);
 
-    orderedAartiIds =
-    List<String>.from(
-      widget.sequence.aartiIds,
-    );
+    orderedAartiIds = List<String>.from(widget.sequence.aartiIds);
   }
 
   Aarti? getAarti(String id) {
@@ -3634,13 +2642,8 @@ class _EditSequencePageState
   }
 
   void addAarti() {
-    final available = aartis
-        .where(
-          (aarti) =>
-      !orderedAartiIds
-          .contains(aarti.id),
-    )
-        .toList();
+    final available =
+    aartis.where((aarti) => !orderedAartiIds.contains(aarti.id)).toList();
 
     if (available.isEmpty) {
       return;
@@ -3651,45 +2654,24 @@ class _EditSequencePageState
       builder: (context) {
         return SafeArea(
           child: ListView(
-            padding:
-            const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             children: [
               const Text(
                 'Add Aarti',
-                style:
-                TextStyle(
-                  fontSize: 22,
-                  fontWeight:
-                  FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
-
-              const SizedBox(
-                height: 10,
-              ),
-
-              for (final aarti
-              in available)
+              const SizedBox(height: 10),
+              for (final aarti in available)
                 ListTile(
-                  leading:
-                  const CircleAvatar(
-                    child: Icon(
-                      Icons.music_note,
-                    ),
-                  ),
-                  title:
-                  Text(aarti.name),
-                  subtitle:
-                  Text(aarti.category),
+                  leading: const CircleAvatar(child: Icon(Icons.music_note)),
+                  title: Text(aarti.name),
+                  subtitle: Text(aarti.category),
                   onTap: () {
                     setState(() {
-                      orderedAartiIds
-                          .add(aarti.id);
+                      orderedAartiIds.add(aarti.id);
                     });
 
-                    Navigator.pop(
-                      context,
-                    );
+                    Navigator.pop(context);
                   },
                 ),
             ],
@@ -3700,11 +2682,9 @@ class _EditSequencePageState
   }
 
   void saveChanges() {
-    final name =
-    nameController.text.trim();
+    final name = nameController.text.trim();
 
-    if (name.isEmpty ||
-        orderedAartiIds.isEmpty) {
+    if (name.isEmpty || orderedAartiIds.isEmpty) {
       return;
     }
 
@@ -3712,10 +2692,7 @@ class _EditSequencePageState
       context,
       AartiSequence(
         name: name,
-        aartiIds:
-        List<String>.from(
-          orderedAartiIds,
-        ),
+        aartiIds: List<String>.from(orderedAartiIds),
       ),
     );
   }
@@ -3729,136 +2706,67 @@ class _EditSequencePageState
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title:
-        const Text(
-          'Edit Sequence',
-        ),
-      ),
+      appBar: AppBar(title: const Text('Edit Sequence')),
       body: Column(
         children: [
           Padding(
-            padding:
-            const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(16),
             child: TextField(
-              controller:
-              nameController,
-              decoration:
-              const InputDecoration(
-                labelText:
-                'Sequence Name',
-                border:
-                OutlineInputBorder(),
+              controller: nameController,
+              decoration: const InputDecoration(
+                labelText: 'Sequence Name',
+                border: OutlineInputBorder(),
               ),
             ),
           ),
-
           Expanded(
-            child:
-            ReorderableListView.builder(
-              padding:
-              const EdgeInsets.all(16),
-              itemCount:
-              orderedAartiIds.length,
-              onReorder:
-                  (oldIndex,
-                  newIndex) {
+            child: ReorderableListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: orderedAartiIds.length,
+              onReorder: (oldIndex, newIndex) {
                 setState(() {
-                  if (newIndex >
-                      oldIndex) {
+                  if (newIndex > oldIndex) {
                     newIndex--;
                   }
 
-                  final item =
-                  orderedAartiIds
-                      .removeAt(
-                    oldIndex,
-                  );
+                  final item = orderedAartiIds.removeAt(oldIndex);
 
-                  orderedAartiIds
-                      .insert(
-                    newIndex,
-                    item,
-                  );
+                  orderedAartiIds.insert(newIndex, item);
                 });
               },
-              itemBuilder:
-                  (context, index) {
-                final aarti =
-                getAarti(
-                  orderedAartiIds[
-                  index],
-                );
+              itemBuilder: (context, index) {
+                final aarti = getAarti(orderedAartiIds[index]);
 
                 return Card(
-                  key: ValueKey(
-                    orderedAartiIds[
-                    index],
-                  ),
+                  key: ValueKey(orderedAartiIds[index]),
                   child: ListTile(
-                    leading:
-                    CircleAvatar(
-                      child: Text(
-                        '${index + 1}',
-                      ),
-                    ),
-                    title: Text(
-                      aarti?.name ??
-                          'Unknown Aarti',
-                    ),
-                    subtitle: Text(
-                      aarti?.category ??
-                          '',
-                    ),
-                    trailing:
-                    const Icon(
-                      Icons.drag_handle,
-                    ),
+                    leading: CircleAvatar(child: Text('${index + 1}')),
+                    title: Text(aarti?.name ?? 'Unknown Aarti'),
+                    subtitle: Text(aarti?.category ?? ''),
+                    trailing: const Icon(Icons.drag_handle),
                   ),
                 );
               },
             ),
           ),
-
           SafeArea(
             child: Padding(
-              padding:
-              const EdgeInsets.all(16),
+              padding: const EdgeInsets.all(16),
               child: Row(
                 children: [
                   Expanded(
-                    child:
-                    OutlinedButton.icon(
-                      onPressed:
-                      addAarti,
-                      icon:
-                      const Icon(
-                        Icons.add,
-                      ),
-                      label:
-                      const Text(
-                        'Add Aarti',
-                      ),
+                    child: OutlinedButton.icon(
+                      onPressed: addAarti,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Aarti'),
                     ),
                   ),
-
-                  const SizedBox(
-                    width: 12,
-                  ),
-
+                  const SizedBox(width: 12),
                   Expanded(
-                    child:
-                    ElevatedButton.icon(
-                      onPressed:
-                      saveChanges,
-                      icon:
-                      const Icon(
-                        Icons.save,
-                      ),
-                      label:
-                      const Text(
-                        'Save Changes',
-                      ),
+                    child: ElevatedButton.icon(
+                      onPressed: saveChanges,
+                      icon: const Icon(Icons.save),
+                      label: const Text('Save Changes'),
                     ),
                   ),
                 ],
